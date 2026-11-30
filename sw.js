@@ -3,7 +3,7 @@
 self.window = self;
 try { importScripts("config.js"); } catch (e) {}
 
-var CACHE = "asret-v4";
+var CACHE = "asret-v5";
 var SHELL = ["./", "index.html", "config.js"];
 
 self.addEventListener("install", function (e) {
@@ -24,6 +24,13 @@ self.addEventListener("activate", function (e) {
   );
 });
 
+// بيبلّغ الصفحات المفتوحة إن فيه نسخة جديدة من التطبيق اتحمّلت (بيظهر شريط "تحديث")
+function notifyUpdate_() {
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (cs) {
+    cs.forEach(function (c) { try { c.postMessage({ type: "app-updated" }); } catch (e) {} });
+  });
+}
+
 self.addEventListener("fetch", function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== "GET") return;
@@ -42,18 +49,24 @@ self.addEventListener("fetch", function (e) {
         return hit || f;
       }
 
-      // ملفات التطبيق: دايمًا الأحدث من الشبكة، ولو بطيئة (3 ثواني) أو مقطوعة نرجع للنسخة المحفوظة
+      // ملفات التطبيق: بتفتح فورًا من النسخة المحفوظة، والنسخة الأحدث بتتحمّل في الخلفية للفتحة الجاية.
+      // لو الصفحة نفسها اتغيرت بنبلّغ التطبيق يعرض شريط "تحديث"
+      var isPage = req.mode === "navigate" || /\/(index\.html)?$/.test(url.pathname);
       var net = fetch(new Request(req.url, { cache: "no-cache" })).then(function (res) {
         if (res.redirected) return fetch(req);
         if (!res.ok) return hit || res;
-        cache.put(req, res.clone());
+        var copy = res.clone();
+        if (hit && isPage) {
+          return Promise.all([hit.clone().text(), res.clone().text()]).then(function (t) {
+            return cache.put(req, copy).then(function () { if (t[0] !== t[1]) notifyUpdate_(); return res; });
+          }).catch(function () { cache.put(req, copy); return res; });
+        }
+        cache.put(req, copy);
         return res;
       });
       if (!hit) return net;
-      return Promise.race([
-        net.catch(function () { return hit; }),
-        new Promise(function (resolve) { setTimeout(function () { resolve(hit); }, 3000); })
-      ]);
+      e.waitUntil(net.catch(function () {}));
+      return hit;
     });
   }));
 });
