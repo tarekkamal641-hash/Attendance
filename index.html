@@ -4,6 +4,16 @@
   <meta charset="utf-8">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#4a3620">
+  <script>
+    // المظهر وحجم الخط بيتطبقوا قبل ما الصفحة ترسم (من غير وميض)
+    (function () {
+      try {
+        var d = document.documentElement, t = localStorage.getItem("att_theme"), f = localStorage.getItem("att_fs");
+        if (t === "light") { d.setAttribute("data-theme", "light"); document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f8f3ea"); }
+        if (f === "1" || f === "2") d.setAttribute("data-fs", f);
+      } catch (e) {}
+    })();
+  </script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -206,10 +216,27 @@
     .student-row:last-child { border-bottom: none; }
 
     .student-row input[type=checkbox] {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       accent-color: var(--gold);
+      flex-shrink: 0;
     }
+    /* تسجيل الحضور: الصف كله بيتداس عليه، والمتعلّم عليه بيتلوّن */
+    label.student-row { margin: 0; cursor: pointer; border-radius: 10px; padding: 13px 8px; transition: background .15s; user-select: none; -webkit-tap-highlight-color: transparent; }
+    label.student-row:active { background: rgba(217,168,92,0.12); }
+    label.student-row.on { background: rgba(147,212,147,0.10); }
+    label.student-row.on > span { color: var(--ok); font-weight: 700; }
+    .att-sticky {
+      position: sticky; top: 0; z-index: 5; margin: 12px -6px 0; padding: 10px 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+    }
+    .att-count { font-size: 14px; color: var(--text); text-align: center; }
+    .att-count b { color: var(--gold-light); font-size: 18px; }
+    .att-count span { font-size: 12px; color: var(--text-dim); margin-inline-start: 6px; }
+    .att-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 8px; overflow: hidden; }
+    .att-bar-fill { height: 100%; width: 0; background: var(--ok); transition: width .25s; }
+    .att-savebar { position: sticky; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 5; padding-top: 10px; }
+    .att-savebar button { margin-top: 0; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
 
     .msg { margin-top: 12px; font-size: 12.5px; text-align: center; min-height: 16px; }
     .msg.ok { color: var(--ok); }
@@ -917,11 +944,77 @@
       display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900;
       box-shadow: 0 0 0 4px rgba(217,168,92,0.2);
     }
+    .pf-avatar-wrap { position: relative; width: 84px; height: 84px; margin: 0 auto 12px; }
+    .pf-avatar-wrap .pf-avatar { width: 84px; height: 84px; margin: 0; padding: 0; border: none; cursor: pointer; font-family: inherit;
+      background-size: cover; background-position: center; }
+    .pf-avatar.has-photo { color: transparent; box-shadow: 0 0 0 3px var(--gold), 0 0 0 7px rgba(217,168,92,0.18); }
+    .pf-cam { position: absolute; bottom: -2px; left: -2px; width: 32px; height: 32px; margin: 0; padding: 0; border-radius: 50%;
+      background: var(--gold); color: #241a0f; border: 3px solid var(--card); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .pf-cam svg { width: 16px; height: 16px; }
+    .pf-avatar-wrap.busy .pf-avatar { opacity: .55; }
+    .pf-photo-del { display: inline-block; width: auto; margin: 10px auto 0; padding: 4px 12px; background: transparent; border: none;
+      color: var(--text-dim); font-size: 12.5px; text-decoration: underline; font-family: inherit; cursor: pointer; }
+    .bottom-nav .nav-avatar { display: none; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px var(--text-dim); }
+    .bottom-nav .nav-ico.has-photo .nav-avatar { display: block; }
+    .bottom-nav .nav-ico.has-photo svg { display: none; }
+    .bottom-nav .bottom-nav-btn.active .nav-avatar { box-shadow: 0 0 0 2px var(--gold-light); }
     .pf-name { font-size: 18px; font-weight: 700; color: var(--gold-light); }
     .pf-role { font-size: 12.5px; color: var(--text-dim); margin-top: 4px; }
     .staff-note { margin-bottom: 14px; }
     .tag-off { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 8px; background: rgba(240,163,148,0.22); color: var(--err); font-size: 11px; font-weight: 700; vertical-align: middle; }
     .sa-person.is-off .roster-name { opacity: .6; text-decoration: line-through; }
+
+    /* ---------- المظهر: حجم الخط + الوضع الفاتح ---------- */
+    html[data-fs="1"] body { zoom: 1.1; }
+    html[data-fs="2"] body { zoom: 1.22; }
+    .seg { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: rgba(0,0,0,0.14); }
+    .seg button { flex: 1; margin: 0; padding: 9px 6px; border: none; border-radius: 9px; background: transparent;
+      color: var(--text-dim); font-family: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+    .seg button.on { background: var(--gold); color: #241a0f; }
+    html[data-theme="light"] {
+      --bg-deep: #efe6d6; --bg-mid: #f8f3ea; --card: #ffffff; --card-alt: #f6efe3; --border: #e2d4bd;
+      --gold: #c8923f; --gold-light: #8a5a17; --sky: #2b6a99; --text: #2b1d10; --text-dim: #6b5844;
+      --ok: #2e7d32; --err: #c0392b;
+    }
+    html[data-theme="light"] .card, html[data-theme="light"] .home-tile { box-shadow: 0 2px 10px rgba(74,54,32,0.08); }
+    html[data-theme="light"] .bottom-nav { box-shadow: 0 8px 24px rgba(74,54,32,0.18); }
+    html[data-theme="light"] input[type=text], html[data-theme="light"] input[type=tel], html[data-theme="light"] input[type=date],
+    html[data-theme="light"] input[type=password], html[data-theme="light"] select, html[data-theme="light"] textarea { background-color: #fbf8f2; }
+    html[data-theme="light"] .att-bar { background: rgba(0,0,0,0.08); }
+    html[data-theme="light"] .seg { background: #f1e9db; }
+    html[data-theme="light"] button.primary:disabled { background: #e6dccb; }
+    html[data-theme="light"] .rx-box { background: #faf6ef; }
+
+    /* ---------- أيقونات خطية موحّدة ---------- */
+    svg.ic { width: 1.2em; height: 1.2em; vertical-align: -0.24em; margin-inline-end: 6px; flex-shrink: 0; }
+    .card-title svg.ic { color: var(--gold); }
+    #push-status.on { color: var(--ok); }
+    #push-status svg.ic { color: var(--gold); }
+    #push-status.on svg.ic { color: var(--ok); }
+
+    /* ---------- رسالة منبثقة صغيرة (Toast) ---------- */
+    .toast {
+      position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+      transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+      max-width: min(92vw, 440px); padding: 11px 18px; border-radius: 22px;
+      background: #2f4a2c; color: #e9f7e4; border: 1px solid rgba(147,212,147,0.45);
+      font-size: 14px; font-weight: 700; text-align: center; box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast::before { content: "✓  "; }
+
+    /* ---------- صور الخدام الصغيرة ---------- */
+    .sv-av {
+      flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; margin-inline-end: 10px;
+      background: rgba(217,168,92,0.18) center / cover no-repeat; color: var(--gold-light);
+      display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+      border: 1px solid var(--border);
+    }
+    .sv-av.has { border: 2px solid var(--gold); }
+    .notif-item .sv-av { width: 34px; height: 34px; font-size: 12px; }
+    .sv-av + .bday-text, .sv-av + .roster-text { flex: 1; min-width: 0; }
+    .notif-item .sv-av { margin-inline-end: 0; }
 
     /* ---------- تصدير قائمة المخدومين ---------- */
     .rx-box { margin-top: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: rgba(0,0,0,0.12); }
@@ -999,6 +1092,12 @@
     <div class="pwa-text" id="install-text">ثبّت التطبيق على الموبايل عشان يفتح بسرعة ويشتغل بشكل أحسن</div>
     <button class="primary" id="install-btn" type="button">تثبيت</button>
     <button class="pwa-close" id="install-close" type="button" aria-label="إغلاق">×</button>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="update-bar" class="pwa-bar" role="status">
+    <span class="pwa-text"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v8M8.5 12.5 12 16l3.5-3.5"/></svg>فيه نسخة جديدة من التطبيق</span>
+    <button class="primary" id="update-btn" type="button">تحديث</button>
+    <button class="pwa-close" id="update-close" type="button" aria-label="إخفاء">×</button>
   </div>
 
 
@@ -1217,8 +1316,14 @@
       <select id="class-select"><option value="">جاري تحميل الفصول...</option></select>
       <label>ابحث بالاسم</label>
       <input type="text" id="attendance-search" placeholder="اكتب الاسم أو جزء منه" autocomplete="off">
-      <div id="students-list" style="margin-top:14px;">جاري تحميل الأسماء...</div>
-      <button class="primary" id="submit-attendance">تسجيل الحضور للمحددين</button>
+      <div class="att-sticky" id="att-sticky" style="display:none;">
+        <div class="att-count"><b id="att-present">0</b> حاضر من <b id="att-total">0</b><span id="att-pending"></span></div>
+        <div class="att-bar"><div class="att-bar-fill" id="att-bar-fill"></div></div>
+      </div>
+      <div id="students-list" style="margin-top:6px;">جاري تحميل الأسماء...</div>
+      <div class="att-savebar">
+        <button class="primary" id="submit-attendance">تسجيل الحضور للمحددين</button>
+      </div>
       <div class="msg" id="attendance-msg"></div>
     </div>
   </div>
@@ -1227,7 +1332,7 @@
   <div class="panel" id="panel-roster">
     <div class="card">
       <p class="card-title">قائمة المخدومين</p>
-      <button class="secondary" id="rx-toggle" type="button" style="margin-top:8px;">📤 تصدير القائمة (PDF / Excel)</button>
+      <button class="secondary" id="rx-toggle" type="button" style="margin-top:8px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>تصدير القائمة (PDF / Excel)</button>
       <div class="rx-box" id="rx-box" style="display:none;">
         <div class="rx-scope" id="rx-scope"></div>
         <div class="rx-label">البيانات اللي هتظهر في القائمة</div>
@@ -1238,10 +1343,10 @@
           <label class="rx-chip"><input type="checkbox" id="rx-c-att"> ملخص الحضور</label>
         </div>
         <div class="rx-btns">
-          <button class="primary" id="rx-pdf" type="button">📄 PDF</button>
-          <button class="secondary" id="rx-xlsx" type="button">📊 Excel</button>
+          <button class="primary" id="rx-pdf" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>PDF</button>
+          <button class="secondary" id="rx-xlsx" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16M4 14.5h16M10 3.5v17"/></svg>Excel</button>
         </div>
-        <button class="secondary" id="rx-share" type="button" style="display:none;">📤 مشاركة ملف Excel</button>
+        <button class="secondary" id="rx-share" type="button" style="display:none;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>مشاركة ملف Excel</button>
         <div class="msg" id="rx-msg"></div>
       </div>
       <label>اختار المرحلة</label>
@@ -1496,7 +1601,7 @@
     </select>
 
     <div class="sd-status-wrap">
-      <span class="sd-status" id="student-edit-note">➕ مخدوم جديد</span>
+      <span class="sd-status" id="student-edit-note"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>مخدوم جديد</span>
       <button type="button" class="sd-info" id="student-info" style="display:none;" aria-label="معلومة">ⓘ</button>
       <div class="sd-hint" id="student-edit-hint" style="display:none;"></div>
     </div>
@@ -1567,9 +1672,9 @@
   <div class="panel" id="panel-stats">
     <div class="card">
       <div class="subtabs">
-        <button class="subtab-btn active" data-subtab="weekly-dash">📈 الحضور الأسبوعي</button>
+        <button class="subtab-btn active" data-subtab="weekly-dash"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 5-5 4 3 7-7"/><path d="M15 8h5v5"/></svg>الحضور الأسبوعي</button>
         <button class="subtab-btn" data-subtab="student-stats">إحصائيات مخدوم</button>
-        <button class="subtab-btn" data-subtab="monthly-report">📊 تقرير شهري</button>
+        <button class="subtab-btn" data-subtab="monthly-report"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/></svg>تقرير شهري</button>
       </div>
 
       <div class="subpanel active" id="subpanel-weekly-dash">
@@ -1623,34 +1728,11 @@
         <div id="student-month-list" style="margin-top:12px;">جاري تحميل الحضور...</div>
       </div>
 
-      <div class="subpanel" id="subpanel-service-stats">
-        <button class="secondary" id="load-service-stats">تحميل إحصائيات الخدمة</button>
-        <div class="stats-result" id="service-stats-result"></div>
-      </div>
-
-      <div class="subpanel" id="subpanel-class-stats">
-        <label>اختار الفصل</label>
-        <select id="class-stats-select"><option value="">جاري تحميل الفصول...</option></select>
-        <button class="secondary" id="load-class-stats" style="margin-top:10px;">عرض إحصائيات الفصل</button>
-        <div class="stats-result" id="class-stats-result"></div>
-      </div>
-
-      <div class="subpanel" id="subpanel-stage-stats">
-        <label>اختار المرحلة</label>
-        <select id="stage-stats-select">
-          <option value="أولى ثانوي">أولى ثانوي</option>
-          <option value="ثانية ثانوي">ثانية ثانوي</option>
-          <option value="ثالثة ثانوي">ثالثة ثانوي</option>
-        </select>
-        <button class="secondary" id="load-stage-stats" style="margin-top:10px;">عرض إحصائيات المرحلة</button>
-        <div class="stats-result" id="stage-stats-result"></div>
-      </div>
-
       <div class="subpanel" id="subpanel-monthly-report">
         <label>اختار الشهر</label>
         <select id="report-month"><option value="">جاري تحميل الشهور...</option></select>
         <button class="primary" id="download-report" style="margin-top:10px;">⬇️ تحميل التقرير (Excel)</button>
-        <button class="secondary" id="share-report" type="button" style="display:none; margin-top:8px;">📤 مشاركة الملف (واتساب / درايف)</button>
+        <button class="secondary" id="share-report" type="button" style="display:none; margin-top:8px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>مشاركة الملف (واتساب / درايف)</button>
         <div class="msg" id="report-msg"></div>
         <div class="note" style="margin-top:12px; text-align:right; line-height:1.9;">
           ملف Excel فيه: حضر/غاب في كل جمعة من الشهر + عدد الحضور والغياب والنسبة،
@@ -1664,14 +1746,14 @@
   <!-- ============ الإشعارات ============ -->
   <div class="panel" id="panel-notifications">
     <div class="note" id="nt-push-hint" style="display:none; text-align:right;">
-      🔔 إشعارات الموبايل مش مفعّلة على الجهاز ده. <a href="#" id="nt-push-link" style="color:var(--gold-light); font-weight:700;">فعّلها من الإعدادات</a> عشان توصلك حتى لو التطبيق مقفول.
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9.5a6 6 0 0 0-12 0c0 6.5-2.5 8-2.5 8h17S18 16 18 9.5"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/></svg>إشعارات الموبايل مش مفعّلة على الجهاز ده. <a href="#" id="nt-push-link" style="color:var(--gold-light); font-weight:700;">فعّلها من الإعدادات</a> عشان توصلك حتى لو التطبيق مقفول.
     </div>
     <div class="card" id="nt-alerts-card">
-      <p class="card-title">🔴 إشعارات الغياب (جمعتين ورا بعض)</p>
+      <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19c.9-3.2 3.4-5 6.5-5 1.4 0 2.6.3 3.6 1"/><path d="m16 14 5 5M21 14l-5 5"/></svg>إشعارات الغياب (جمعتين ورا بعض)</p>
       <div id="page-alerts"><div class="notif-empty">جاري التحميل...</div></div>
     </div>
     <div class="card" id="nt-inbox-card" style="margin-top:12px;">
-      <p class="card-title">📩 رسائل واردة</p>
+      <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></svg>رسائل واردة</p>
       <div id="page-inbox"><div class="notif-empty">جاري التحميل...</div></div>
     </div>
     <div class="card" id="nt-staff-card" style="display:none;">
@@ -1683,13 +1765,28 @@
   <!-- ============ الإعدادات ============ -->
   <div class="panel" id="panel-settings">
     <div class="card">
-      <p class="card-title">🔔 إشعارات الموبايل</p>
+      <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9.5a6 6 0 0 0-12 0c0 6.5-2.5 8-2.5 8h17S18 16 18 9.5"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/></svg>إشعارات الموبايل</p>
       <div class="set-line" id="push-status">جاري التحقق...</div>
       <button class="secondary" id="push-btn" type="button" style="display:none;">فعّل إشعارات الموبايل</button>
     </div>
 
     <div class="card" style="margin-top:12px;">
-      <p class="card-title">🔑 تغيير كلمة السر</p>
+      <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.7 1.8-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.4-9-7.4z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></svg>المظهر</p>
+      <div class="set-line" style="margin-bottom:6px;">حجم الخط</div>
+      <div class="seg" id="set-fs">
+        <button type="button" data-v="0" style="font-size:13px;">عادي</button>
+        <button type="button" data-v="1" style="font-size:15px;">كبير</button>
+        <button type="button" data-v="2" style="font-size:17px;">أكبر</button>
+      </div>
+      <div class="set-line" style="margin:12px 0 6px;">الألوان</div>
+      <div class="seg" id="set-theme">
+        <button type="button" data-v="dark">داكن</button>
+        <button type="button" data-v="light">فاتح (للنهار)</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2.5 2.5M14.5 8.5 17 11"/></svg>تغيير كلمة السر</p>
       <label>كلمة السر الحالية</label>
       <input type="password" id="cp-old" autocomplete="current-password">
       <label>كلمة السر الجديدة (6 حروف أو أرقام على الأقل)</label>
@@ -1701,24 +1798,30 @@
     </div>
 
     <div class="card" id="set-admin-card" style="margin-top:12px; display:none;">
-      <p class="card-title">👥 إدارة الخدام</p>
+      <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M3 19c.8-3 3.2-4.8 6-4.8s5.2 1.8 6 4.8"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6M18 14.5c1.6.6 2.7 2.2 3 4.5"/></svg>إدارة الخدام</p>
       <div class="set-line">تغيير دور الخادم (خادم فصل / إداري / مالية) أو إيقاف حسابه: من بيانات الخدام، دوس على اسم الخادم.</div>
       <button class="secondary" id="set-go-servants" type="button">فتح بيانات الخدام</button>
     </div>
 
     <div class="card" style="margin-top:12px;">
-      <p class="card-title">⚙️ التطبيق</p>
-      <button class="secondary" id="set-reload" type="button">🔄 تحديث التطبيق لآخر نسخة</button>
-      <button class="secondary set-danger" id="set-logout" type="button">🚪 تسجيل الخروج</button>
+      <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>التطبيق</p>
+      <button class="secondary" id="set-reload" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>تحديث التطبيق لآخر نسخة</button>
+      <button class="secondary set-danger" id="set-logout" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>تسجيل الخروج</button>
     </div>
   </div>
 
   <!-- ============ ملفي ============ -->
   <div class="panel" id="panel-profile">
     <div class="card pf-head">
-      <div class="pf-avatar" id="pf-avatar"></div>
+      <div class="pf-avatar-wrap">
+        <button type="button" class="pf-avatar" id="pf-avatar" aria-label="تغيير صورة الحساب"></button>
+        <button type="button" class="pf-cam" id="pf-cam" aria-label="تغيير صورة الحساب"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.4-2h6.2L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/></svg></button>
+      </div>
+      <input type="file" id="pf-photo-input" accept="image/*" style="display:none;">
       <div class="pf-name" id="pf-name"></div>
       <div class="pf-role" id="pf-role"></div>
+      <button type="button" class="pf-photo-del" id="pf-photo-del" style="display:none;">حذف الصورة</button>
+      <div class="msg" id="pf-photo-msg"></div>
     </div>
     <div class="card" style="margin-top:12px;">
       <p class="card-title">بيانات الحساب</p>
@@ -1766,7 +1869,8 @@
       <span>الإعدادات</span>
     </button>
     <button class="tab-btn bottom-nav-btn" data-tab="profile" type="button" aria-label="ملفي">
-      <span class="nav-ico">
+      <span class="nav-ico" id="nav-profile-ico">
+        <img class="nav-avatar" id="nav-avatar" alt="">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="10" r="3.2"/><path d="M6.3 18.4c1.2-2.2 3.2-3.3 5.7-3.3s4.5 1.1 5.7 3.3"/></svg>
       </span>
       <span>ملفي</span>
@@ -1793,16 +1897,36 @@
 
     // بوابة موحّدة: كل نداء للسيرفر بيروح لدالة api مع توكن الجلسة
     var API_METHODS = ["getClasses", "getStudentsByFilter", "getRoster", "getBirthdays", "submitAttendance", "searchStudents",
-      "addOrUpdateStudent", "getStudentStats", "getStudentAttendanceCard", "getStudentsMonthAttendance", "getClassStats", "getStageStats", "getStatsDashboard",
-      "getServiceStats", "getAbsenceAlerts", "getTopPerformer",
+      "addOrUpdateStudent", "getStudentStats", "getStudentAttendanceCard", "getStudentsMonthAttendance", "getStatsDashboard",
+      "getAbsenceAlerts", "getTopPerformer",
       "confirmTransferRequest", "confirmMoveStudent", "getPendingTransferRequests", "respondTransferRequest", "deleteStudent", "getServants",
       "getComment", "saveComment", "getVisitNotifications", "markVisitsSeen",
-      "getServantsAttendance", "getServantsAttendanceDay", "saveServantsAttendanceDay", "getServantStats", "getServantStageStats", "addServant", "getServantBirthdays", "getAttendanceDay", "markAbsenceSent", "getPresentOnDate", "getAttendanceDates", "getSheetWarnings", "getPasswordResets", "respondPasswordReset", "getNewYearPreview", "runNewYear", "updateUserRole", "getReportMonths", "getMonthlyReport", "getPushKey", "pushSubscribe", "pushUnsubscribe", "pushTest", "getImportPreview", "importStudents", "setUserDisabled", "getMyProfile", "updateMyProfile", "changePassword", "getRosterExport"];
+      "getServantsAttendance", "getServantsAttendanceDay", "saveServantsAttendanceDay", "getServantStats", "getServantStageStats", "addServant", "getServantBirthdays", "getAttendanceDay", "markAbsenceSent", "getPresentOnDate", "getAttendanceDates", "getSheetWarnings", "getPasswordResets", "respondPasswordReset", "getNewYearPreview", "runNewYear", "updateUserRole", "getReportMonths", "getMonthlyReport", "getPushKey", "pushSubscribe", "pushUnsubscribe", "pushTest", "getImportPreview", "importStudents", "setUserDisabled", "getMyProfile", "updateMyProfile", "changePassword", "getRosterExport", "getMyPhoto", "setMyPhoto", "getServantPhotos"];
 
     // ============ طبقة الاتصال بالسيرفر ============
     // جوه Apps Script: google.script.run زي الأول. وكمان PWA على استضافة تانية: fetch (POST) لرابط الـ Web App (APPS_SCRIPT_URL في config.js)
     var IN_APPS_SCRIPT = (typeof google !== "undefined" && google.script && google.script.run);
     var APPS_SCRIPT_URL = (typeof window.APPS_SCRIPT_URL === "string") ? window.APPS_SCRIPT_URL.trim() : "";
+    // رسالة "تم ..." صغيرة بتطلع من تحت لثانيتين ونص (بدل سطور الرسائل المتفرقة تحت كل زرار)
+    // أيقونات خطية موحّدة (نفس ستايل الشريط السفلي) بدل الإيموجي في الأزرار والعناوين
+    var IC = {
+      phone: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a1.5 1.5 0 0 1-1.6 1.5C10.5 20 4 13.5 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg>',
+      check: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>',
+      ban: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></svg>',
+      plus: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+      pen: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
+      bell: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9.5a6 6 0 0 0-12 0c0 6.5-2.5 8-2.5 8h17S18 16 18 9.5"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/></svg>',
+      bellOff: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.6A6 6 0 0 1 18 9.5c0 2.4.4 4.1.9 5.3M6.2 6.6A6 6 0 0 0 6 9.5c0 6.5-2.5 8-2.5 8h13"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/><path d="m3 3 18 18"/></svg>'
+    };
+    var toastTimer = null;
+    function toast(text) {
+      var t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = text;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+    }
     var OFFLINE_MSG = "مفيش اتصال بالإنترنت. التطبيق محتاج نت عشان يشتغل";
     var LONG_ACTIONS = { importStudents: 1, runNewYear: 1 };
 
@@ -2129,6 +2253,7 @@
       var list = document.getElementById("students-list");
       if (!names.length) {
         list.textContent = "مفيش أسماء في الاختيار ده.";
+        updateAttCounter();
         return;
       }
       var done = {};
@@ -2136,7 +2261,7 @@
 
       list.innerHTML = "";
       names.forEach(function (name) {
-        var row = document.createElement("div");
+        var row = document.createElement("label");   // الصف كله بيعلّم/يشيل العلامة
         row.className = "student-row";
         row.setAttribute("data-norm", normAr(name));
 
@@ -2155,6 +2280,12 @@
         cb.type = "checkbox";
         cb.value = name;
         cb.checked = saved;
+        if (saved) row.classList.add("on");
+        cb.addEventListener("change", function () {
+          row.classList.toggle("on", cb.checked);
+          try { if (navigator.vibrate) navigator.vibrate(cb.checked ? 12 : 6); } catch (e) {}   // هزة خفيفة على أندرويد
+          updateAttCounter();
+        });
 
         row.appendChild(label);
         row.appendChild(cb);
@@ -2169,10 +2300,31 @@
       list.appendChild(empty);
 
       filterStudentsList();
+      updateAttCounter();
+    }
+
+    // العداد الثابت فوق: حاضر كام من كام + كام لسه ما اتحفظش، ونص زرار الحفظ بيقول هيتحفظ كام
+    function updateAttCounter() {
+      var rows = document.querySelectorAll("#students-list .student-row");
+      var sticky = byId("att-sticky"), btn = byId("submit-attendance");
+      if (!rows.length) { sticky.style.display = "none"; btn.textContent = "تسجيل الحضور للمحددين"; return; }
+      var present = 0, changes = 0;
+      rows.forEach(function (r) {
+        var on = r.querySelector("input").checked, saved = r.getAttribute("data-saved") === "1";
+        if (on) present++;
+        if (on !== saved) changes++;
+      });
+      sticky.style.display = "";
+      byId("att-present").textContent = present;
+      byId("att-total").textContent = rows.length;
+      byId("att-pending").textContent = changes ? "· " + changes + " لسه ما اتحفظوش" : "· كله محفوظ ✓";
+      byId("att-bar-fill").style.width = Math.round(present * 100 / rows.length) + "%";
+      btn.textContent = changes ? "حفظ الحضور (" + changes + ")" : "تسجيل الحضور للمحددين";
     }
 
     function loadStudentsList() {
       document.getElementById("students-list").textContent = "جاري تحميل الأسماء...";
+      byId("att-sticky").style.display = "none";
       var stage = document.getElementById("stage-select").value;
       var cls = document.getElementById("class-select").value;
       gs
@@ -2262,7 +2414,10 @@ function dialNumber(num, e) {
         nameEl.textContent = p.name;
         var addrEl = document.createElement("div");
         addrEl.className = "roster-address";
-        addrEl.textContent = (isPhoneQuery(document.getElementById("roster-search").value) && p.phone) ? "📞 " + p.phone : (p.address || "بدون عنوان");
+        if (isPhoneQuery(document.getElementById("roster-search").value) && p.phone) {
+          addrEl.innerHTML = IC.phone;
+          addrEl.appendChild(document.createTextNode(p.phone));
+        } else addrEl.textContent = p.address || "بدون عنوان";
         text.appendChild(nameEl);
         text.appendChild(addrEl);
         text.addEventListener("click", function () {
@@ -2405,7 +2560,7 @@ function dialNumber(num, e) {
           s.role = role; s.stage = stage; s.cls = cls;
           s.roleLabel = role + (role === ROLE_CLASS && cls ? " · " + cls : "");
           subEl.textContent = [s.roleLabel, s.stage].filter(Boolean).join(" · ");
-          msg.textContent = "تم الحفظ"; msg.className = "msg ok";
+          msg.textContent = ""; toast("تم تغيير الدور");
         }).withFailureHandler(function (err) {
           save.disabled = false; msg.textContent = cleanErr(err); msg.className = "msg err";
         }).updateUserRole(s.username, role, stage, cls);
@@ -2420,7 +2575,7 @@ function dialNumber(num, e) {
       var msg = el("div", "msg");
       function paint() {
         btn.className = "secondary" + (s.disabled ? "" : " set-danger");
-        btn.textContent = s.disabled ? "✅ تفعيل الحساب تاني" : "⛔ إيقاف الحساب";
+        btn.innerHTML = s.disabled ? IC.check + "تفعيل الحساب تاني" : IC.ban + "إيقاف الحساب";
         btn.style.marginTop = "10px";
         wrap.classList.toggle("is-off", !!s.disabled);
         var tag = nameEl.querySelector(".tag-off");
@@ -2437,7 +2592,7 @@ function dialNumber(num, e) {
         btn.disabled = true; msg.textContent = "جاري الحفظ..."; msg.className = "msg";
         gs.withSuccessHandler(function () {
           btn.disabled = false; s.disabled = to; paint();
-          msg.textContent = to ? "الحساب اتوقف" : "الحساب اتفعّل"; msg.className = "msg ok";
+          msg.textContent = ""; toast(to ? "الحساب اتوقف" : "الحساب اتفعّل");
         }).withFailureHandler(function (err) {
           btn.disabled = false; msg.textContent = cleanErr(err); msg.className = "msg err";
         }).setUserDisabled(s.username, to);
@@ -2464,6 +2619,7 @@ function dialNumber(num, e) {
         subEl.textContent = [s.roleLabel, s.stage].filter(Boolean).join(" · ");
         text.appendChild(nameEl);
         text.appendChild(subEl);
+        row.appendChild(svAvatar_(s.username, s.name));
 
         var actions = document.createElement("div");
         actions.className = "roster-actions";
@@ -2572,8 +2728,8 @@ function dialNumber(num, e) {
         .map(function (c) { return c.getAttribute("data-username"); });
       msg.textContent = "جاري الحفظ..."; msg.className = "msg";
       gs.withSuccessHandler(function (res) {
-        msg.textContent = "تم حفظ حضور " + res.present + " من " + res.total + " خادم يوم " + fridayLabel(d, "");
-        msg.className = "msg ok";
+        msg.textContent = "";
+        toast("تم حفظ حضور " + res.present + " من " + res.total + " خادم يوم " + fridayLabel(d, ""));
         loadServantsAttendance();
       }).withFailureHandler(function (err) {
         msg.textContent = "خطأ: " + err.message; msg.className = "msg err";
@@ -2626,6 +2782,7 @@ function dialNumber(num, e) {
           vis.appendChild(el("b", "", String(s.home)));
           text.appendChild(vis);
 
+          row.appendChild(svAvatar_(s.username, s.name));
           row.appendChild(text);
           row.appendChild(el("div", "bday-date", total ? s.percentage + "%" : "-"));
           wrap.appendChild(row);
@@ -2669,6 +2826,7 @@ function dialNumber(num, e) {
           var text = el("div", "bday-text");
           text.appendChild(el("div", "bday-name", p.name));
           text.appendChild(el("div", "bday-sub", p.roleLabel + (p.stage ? " · " + p.stage : "")));
+          row.appendChild(svAvatar_(p.username, p.name));
           row.appendChild(text);
           row.appendChild(el("div", "bday-date", p.day + " " + p.monthName));
           box.appendChild(row);
@@ -2789,7 +2947,7 @@ function dialNumber(num, e) {
       gs.withSuccessHandler(function (res) {
         btn.disabled = false;
         ["as-name", "as-phone", "as-birth", "as-address", "as-qual", "as-class"].forEach(function (id) { byId(id).value = ""; });
-        msg.textContent = "تم إضافة " + res.name; msg.className = "msg ok";
+        msg.textContent = ""; toast("تم إضافة " + res.name);
         loadServants();
       }).withFailureHandler(function (err) {
         btn.disabled = false; msg.textContent = cleanErr(err); msg.className = "msg err";
@@ -3039,11 +3197,12 @@ function dialNumber(num, e) {
       msg.textContent = "جاري الحفظ..."; msg.className = "msg";
       gs.withSuccessHandler(function (res) {
         if (res.status === "success") {
-          msg.textContent = "تم تسجيل حضور " + res.marked.length + " طالب" +
+          toast("تم تسجيل حضور " + res.marked.length + " مخدوم" +
             (res.date && res.date !== attendanceInfo.today ? " ليوم " + fridayLabel(res.date, "") : "") +
-            (res.unmarked && res.unmarked.length ? " - وإلغاء حضور " + res.unmarked.length : "") +
-            (res.notFound.length ? (" - ملحوظة: " + res.notFound.length + " مش موجودين في شيت الحضور") : "");
-          msg.className = "msg ok";
+            (res.unmarked && res.unmarked.length ? " وإلغاء " + res.unmarked.length : ""));
+          // الملحوظة المهمة (أسماء مش موجودة في شيت الحضور) بتفضل مكتوبة تحت
+          msg.textContent = res.notFound.length ? ("ملحوظة: " + res.notFound.length + " مش موجودين في شيت الحضور: " + res.notFound.slice(0, 5).join("، ")) : "";
+          msg.className = res.notFound.length ? "msg err" : "msg";
           loadStudentsList(); // تحديث القائمة: كل اللي اتسجل النهاردة يفضل متعلّم عليه
         } else {
           msg.textContent = res.message;
@@ -3155,7 +3314,7 @@ function dialNumber(num, e) {
       }
       var editNote = document.getElementById("student-edit-note");
       if (editNote) {
-        editNote.textContent = loaded ? "✏️ تعديل البيانات نشط" : "➕ مخدوم جديد";
+        editNote.innerHTML = loaded ? IC.pen + "تعديل البيانات نشط" : IC.plus + "مخدوم جديد";
         editNote.className = "sd-status" + (loaded ? " on" : "");
       }
       var editHint = document.getElementById("student-edit-hint");
@@ -3458,7 +3617,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
 
       msg.textContent = "جاري الحفظ..."; msg.className = "msg";
       gs.withSuccessHandler(function () {
-        msg.textContent = "تم حفظ التعليق"; msg.className = "msg ok";
+        msg.textContent = ""; toast("تم حفظ التعليق");
       }).withFailureHandler(function (err) {
         msg.textContent = "خطأ: " + err.message; msg.className = "msg err";
       }).saveComment(loadedStudentName, comment, visitDate, visitType);
@@ -3479,8 +3638,8 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       setStudentForm({}, false);
       document.getElementById("student-search").value = "";
       document.getElementById("student-matches").innerHTML = "";
-      msg.textContent = message;
-      msg.className = "msg ok";
+      msg.textContent = ""; msg.className = "msg";
+      toast(message);
       // حدّث قائمة الفصول (لو اتضاف فصل جديد لتوه يبقى جاهز يتختار من غير ما يتكتب تاني)
       loadStudentClassOptions(document.getElementById("student-stage").value, "");
       loadClassOptions(true);
@@ -3546,7 +3705,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
         return;
       }
 
-      msg.textContent = "تم"; msg.className = "msg ok";
+      msg.textContent = ""; toast("تم");
     }
 
     // ================= مولّد ملف Excel (.xlsx) من غير مكتبات خارجية =================
@@ -4653,12 +4812,14 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
         pushBtn.style.display = "";
         pushBtn.className = "secondary" + (st === "on" ? " set-danger" : "");
         var T = {
-          on: ["✅ مفعّلة على الجهاز ده: هتوصلك إشعارات الغياب والافتقاد والطلبات وأعياد الميلاد حتى لو التطبيق مقفول.", "إيقاف الإشعارات على الجهاز ده"],
-          off: ["مش مفعّلة على الجهاز ده.", "🔔 فعّل إشعارات الموبايل"],
-          blocked: ["🔕 الإشعارات متقفلة من إعدادات المتصفح/الموبايل للتطبيق ده.", "إزاي أفتحها؟"],
+          on: ["مفعّلة على الجهاز ده: هتوصلك إشعارات الغياب والافتقاد والطلبات وأعياد الميلاد حتى لو التطبيق مقفول.", "إيقاف الإشعارات على الجهاز ده"],
+          off: ["مش مفعّلة على الجهاز ده.", "فعّل إشعارات الموبايل"],
+          blocked: ["الإشعارات متقفلة من إعدادات المتصفح/الموبايل للتطبيق ده.", "إزاي أفتحها؟"],
           "needs-install": ["على الآيفون لازم التطبيق يتضاف للشاشة الرئيسية الأول.", "إزاي أضيفه؟"]
         }[st] || ["", ""];
-        status.textContent = T[0];
+        status.innerHTML = (st === "on" ? IC.check : (st === "blocked" ? IC.bellOff : IC.bell));
+        status.appendChild(document.createTextNode(T[0]));
+        status.classList.toggle("on", st === "on");
         pushBtn.textContent = T[1];
         if (!T[1]) pushBtn.style.display = "none";
       });
@@ -4747,20 +4908,41 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       } catch (e) {}
     }
 
+    // ---------- المظهر (بيتحفظ على الجهاز ده) ----------
+    function applyLook_() {
+      var fs = "0", th = "dark";
+      try { fs = localStorage.getItem("att_fs") || "0"; th = localStorage.getItem("att_theme") || "dark"; } catch (e) {}
+      var d = document.documentElement;
+      if (fs === "0") d.removeAttribute("data-fs"); else d.setAttribute("data-fs", fs);
+      if (th === "light") d.setAttribute("data-theme", "light"); else d.removeAttribute("data-theme");
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", th === "light" ? "#f8f3ea" : "#4a3620");
+      document.querySelectorAll("#set-fs button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-v") === fs); });
+      document.querySelectorAll("#set-theme button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-v") === th); });
+    }
+    document.querySelectorAll("#set-fs button").forEach(function (b) {
+      b.addEventListener("click", function () { try { localStorage.setItem("att_fs", b.getAttribute("data-v")); } catch (e) {} applyLook_(); });
+    });
+    document.querySelectorAll("#set-theme button").forEach(function (b) {
+      b.addEventListener("click", function () { try { localStorage.setItem("att_theme", b.getAttribute("data-v")); } catch (e) {} applyLook_(); });
+    });
+    applyLook_();
+
     // ---------- الإعدادات ----------
     tabHooks["settings"] = function () {
       refreshPushBtn();
       byId("set-admin-card").style.display = isLeader(ME) ? "" : "none";
     };
     byId("set-go-servants").addEventListener("click", function () { goToTab("servants"); });
+    // التطبيق بيفتح من النسخة المحفوظة على الموبايل، فالزرار ده بيمسحها ويجيب آخر نسخة من النت علطول
     byId("set-reload").addEventListener("click", function () {
+      var done = function () { location.reload(); };
       try {
-        if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
-          navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () {}).then(function () { location.reload(); });
-          return;
-        }
-      } catch (e) {}
-      location.reload();
+        var jobs = [];
+        if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) jobs.push(navigator.serviceWorker.getRegistration().then(function (r) { if (r) return r.update(); }));
+        Promise.all(jobs).catch(function () {}).then(done);
+      } catch (e) { done(); }
     });
     byId("set-logout").addEventListener("click", function () { if (window.confirm("تسجيل الخروج من الجهاز ده؟")) logout(); });
     byId("nt-push-link").addEventListener("click", function (e) { e.preventDefault(); goToTab("settings"); });
@@ -4775,7 +4957,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       gs.withSuccessHandler(function () {
         btn.disabled = false;
         ["cp-old", "cp-new1", "cp-new2"].forEach(function (id) { byId(id).value = ""; });
-        msg.textContent = "تم تغيير كلمة السر. استخدم الجديدة في الدخول الجاي"; msg.className = "msg ok";
+        msg.textContent = ""; toast("تم تغيير كلمة السر");
       }).withFailureHandler(function (err) {
         btn.disabled = false; msg.textContent = cleanErr(err); msg.className = "msg err";
       }).changePassword(o, n1);
@@ -4786,6 +4968,120 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       var p = (name || "").trim().split(/\s+/).filter(Boolean);
       return (p[0] ? p[0].charAt(0) : "?") + (p[1] ? " " + p[1].charAt(0) : "");
     }
+    // ---------- صورة الحساب: بتتحفظ على الجهاز كمان عشان تظهر علطول في ملفي والشريط السفلي ----------
+    var myPhoto = "";
+    function photoKey_() { return ME ? "att_photo_" + String(ME.username || "").toLowerCase() : ""; }
+    function applyPhoto_(url) {
+      myPhoto = url || "";
+      var av = byId("pf-avatar"), ico = byId("nav-profile-ico"), img = byId("nav-avatar");
+      av.classList.toggle("has-photo", !!myPhoto);
+      av.style.backgroundImage = myPhoto ? 'url("' + myPhoto + '")' : "";
+      ico.classList.toggle("has-photo", !!myPhoto);
+      if (myPhoto) img.src = myPhoto; else img.removeAttribute("src");
+      byId("pf-photo-del").style.display = myPhoto ? "" : "none";
+    }
+    function loadMyPhoto_() {
+      var k = photoKey_(), cached = "";
+      try { cached = localStorage.getItem(k) || ""; } catch (e) {}
+      applyPhoto_(cached);
+      gs.withSuccessHandler(function (r) {
+        var p = (r && r.photo) || "";
+        if (p === myPhoto) return;
+        try { if (p) localStorage.setItem(k, p); else localStorage.removeItem(k); } catch (e) {}
+        applyPhoto_(p);
+      }).withFailureHandler(function () {}).getMyPhoto();
+    }
+    // قص مربع من النص وتصغير لـ 192×192 JPEG (حوالي 10KB) قبل الرفع
+    function resizePhoto_(file) {
+      return new Promise(function (resolve, reject) {
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          var w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h), S = 192;
+          URL.revokeObjectURL(url);
+          if (!side) { reject(new Error("BAD")); return; }
+          var c = document.createElement("canvas"); c.width = c.height = S;
+          var x = c.getContext("2d");
+          x.fillStyle = "#ffffff"; x.fillRect(0, 0, S, S);
+          x.imageSmoothingQuality = "high";
+          x.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, S, S);
+          var q = 0.85, d = c.toDataURL("image/jpeg", q);
+          while (d.length > 45000 && q > 0.4) { q -= 0.1; d = c.toDataURL("image/jpeg", q); }
+          if (d.length > 45000 || d.indexOf("data:image/jpeg") !== 0) { reject(new Error("BIG")); return; }
+          // نسخة صغيرة 64×64 لقوايم الخدام (حوالي 2KB)
+          var t = document.createElement("canvas"); t.width = t.height = 64;
+          var tx = t.getContext("2d"); tx.imageSmoothingQuality = "high"; tx.drawImage(c, 0, 0, 64, 64);
+          resolve({ full: d, thumb: t.toDataURL("image/jpeg", 0.75) });
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("BAD")); };
+        img.src = url;
+      });
+    }
+    function savePhoto_(dataUrl, thumb) {
+      var prev = myPhoto, msg = byId("pf-photo-msg"), wrap = document.querySelector(".pf-avatar-wrap");
+      applyPhoto_(dataUrl);   // بتظهر فورًا، ولو الحفظ فشل بترجع القديمة
+      wrap.classList.add("busy");
+      msg.textContent = dataUrl ? "جاري حفظ الصورة..." : "جاري الحذف..."; msg.className = "msg";
+      gs.withSuccessHandler(function () {
+        wrap.classList.remove("busy");
+        try { if (dataUrl) localStorage.setItem(photoKey_(), dataUrl); else localStorage.removeItem(photoKey_()); } catch (e) {}
+        msg.textContent = "";
+        toast(dataUrl ? "تم حفظ الصورة" : "تم حذف الصورة");
+        var me = String(ME.username || "").toLowerCase();
+        if (dataUrl && thumb) SV_PHOTOS.photos[me] = thumb; else delete SV_PHOTOS.photos[me];
+        SV_PHOTOS.v = "";   // المرة الجاية نجيب النسخة اللي على السيرفر
+        refreshSvAvatars_();
+      }).withFailureHandler(function (err) {
+        wrap.classList.remove("busy");
+        applyPhoto_(prev);
+        msg.textContent = cleanErr(err); msg.className = "msg err";
+      }).setMyPhoto(dataUrl, thumb || "");
+    }
+    function pickPhoto_() { byId("pf-photo-input").click(); }
+    byId("pf-avatar").addEventListener("click", pickPhoto_);
+    byId("pf-cam").addEventListener("click", pickPhoto_);
+    byId("pf-photo-input").addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      this.value = "";
+      if (!f) return;
+      var msg = byId("pf-photo-msg");
+      if (f.type && f.type.indexOf("image/") !== 0) { msg.textContent = "اختار صورة"; msg.className = "msg err"; return; }
+      msg.textContent = "جاري تجهيز الصورة..."; msg.className = "msg";
+      resizePhoto_(f).then(function (r) { savePhoto_(r.full, r.thumb); }).catch(function () {
+        msg.textContent = "مقدرتش أفتح الصورة دي، جرّب صورة تانية (JPG أو PNG)"; msg.className = "msg err";
+      });
+    });
+    byId("pf-photo-del").addEventListener("click", function () {
+      if (window.confirm("تحذف صورة الحساب؟")) savePhoto_("");
+    });
+
+    // ---------- صور الخدام المصغّرة (قوايم الخدام / أعياد الميلاد / الافتقاد) ----------
+    // متخزنة على الموبايل، وبتتجاب من السيرفر تاني بس لو حد غيّر صورته
+    var SV_PHOTOS_KEY = "att_sv_photos";
+    var SV_PHOTOS = { v: "", photos: {} };
+    try { var svp = JSON.parse(localStorage.getItem(SV_PHOTOS_KEY) || "null"); if (svp && svp.photos) SV_PHOTOS = svp; } catch (e) {}
+    function svAvatar_(username, name) {
+      var d = el("div", "sv-av");
+      d.setAttribute("data-u", String(username || "").toLowerCase());
+      d.setAttribute("data-n", initialsOf(name || "").replace(" ", ""));
+      paintSvAvatar_(d);
+      return d;
+    }
+    function paintSvAvatar_(d) {
+      var p = SV_PHOTOS.photos[d.getAttribute("data-u")] || "";
+      d.classList.toggle("has", !!p);
+      d.style.backgroundImage = p ? 'url("' + p + '")' : "";
+      d.textContent = p ? "" : d.getAttribute("data-n");
+    }
+    function refreshSvAvatars_() { document.querySelectorAll(".sv-av[data-u]").forEach(paintSvAvatar_); }
+    function loadServantPhotos_() {
+      gs.withSuccessHandler(function (r) {
+        if (!r || r.same) return;
+        SV_PHOTOS = { v: r.v, photos: r.photos || {} };
+        try { localStorage.setItem(SV_PHOTOS_KEY, JSON.stringify(SV_PHOTOS)); } catch (e) {}
+        refreshSvAvatars_();
+      }).withFailureHandler(function () {}).getServantPhotos(SV_PHOTOS.v || "");
+    }
+
     function renderProfileHead(u) {
       byId("pf-avatar").textContent = initialsOf(u.name);
       byId("pf-name").textContent = u.name || "";
@@ -4852,7 +5148,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       if (!data.phone) { msg.textContent = "اكتب رقم التليفون"; msg.className = "msg err"; return; }
       btn.disabled = true; msg.textContent = "جاري الحفظ..."; msg.className = "msg";
       gs.withSuccessHandler(function () {
-        btn.disabled = false; msg.textContent = "تم حفظ بياناتك"; msg.className = "msg ok";
+        btn.disabled = false; msg.textContent = ""; toast("تم حفظ بياناتك");
       }).withFailureHandler(function (err) {
         btn.disabled = false; msg.textContent = cleanErr(err); msg.className = "msg err";
       }).updateMyProfile(data);
@@ -5216,63 +5512,6 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       loadDashboard();
     });
 
-    // قائمة الجمع في الإحصائيات (خدمة / فصل / مرحلة): الدوس على أي جمعة بيفتح أسماء اللي حضروا فيها
-    // kind: "service" | "class" | "stage"  و key: اسم الفصل أو المرحلة (فاضي للخدمة)
-    function renderWeeklyStats(result, rows, kind, key, emptyMsg) {
-      if (!rows.length) {
-        result.innerHTML = "<div class='msg err'>" + emptyMsg + "</div>";
-        return;
-      }
-      result.innerHTML = "";
-      rows.forEach(function (r) {
-        var week = el("div", "stat-week");
-
-        var main = el("div", "stat-week-main");
-        var head = el("div", "stat-week-head");
-        head.appendChild(el("span", "", r.day + " " + r.month));
-        head.appendChild(el("b", "", r.percentage + "%"));
-        main.appendChild(head);
-        var bar = el("div", "bar-bg");
-        var fill = el("div", "bar-fill");
-        fill.style.width = r.percentage + "%";
-        bar.appendChild(fill);
-        main.appendChild(bar);
-        var sub = el("div", "stat-week-sub", r.present + " من " + r.total + " حضروا");
-        sub.appendChild(el("span", "stat-hint", " · اضغط لعرض الأسماء"));
-        main.appendChild(sub);
-        week.appendChild(main);
-
-        var details = el("div", "stat-day");
-        week.appendChild(details);
-
-        var loaded = false;
-        main.addEventListener("click", function () {
-          details.classList.toggle("open");
-          if (!details.classList.contains("open") || loaded) return;
-          details.textContent = "جاري تحميل الأسماء...";
-          gs.withSuccessHandler(function (res) {
-            loaded = true;
-            details.innerHTML = "";
-            if (!res.groups.length) {
-              details.appendChild(el("div", "stat-empty", "محدش اتسجل حاضر في اليوم ده."));
-              return;
-            }
-            res.groups.forEach(function (g) {
-              var title = el("div", "stat-group-title", g.label + " (" + g.names.length + ")");
-              details.appendChild(title);
-              var chips = el("div", "stat-chips");
-              g.names.forEach(function (n) { chips.appendChild(el("span", "stat-chip", n)); });
-              details.appendChild(chips);
-            });
-          }).withFailureHandler(function (err) {
-            details.innerHTML = "";
-            details.appendChild(el("div", "stat-empty", "خطأ: " + err.message));
-          }).getAttendanceDay(kind, key, r.month, r.col);
-        });
-
-        result.appendChild(week);
-      });
-    }
 
     // ---------- بداية سنة جديدة (أمين الخدمة) ----------
     function loadNewYear() {
@@ -5330,61 +5569,6 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
         box.style.display = "block";
       }).withFailureHandler(function () { box.style.display = "none"; }).getSheetWarnings();
     }
-
-    document.getElementById("load-service-stats").addEventListener("click", function () {
-      var result = document.getElementById("service-stats-result");
-      result.innerHTML = "<div class='msg'>جاري التحميل...</div>";
-
-      gs.withSuccessHandler(function (rows) {
-        renderWeeklyStats(result, rows, "service", "", "مفيش بيانات حضور مسجلة لسه");
-      }).withFailureHandler(function (err) {
-        result.innerHTML = "<div class='msg err'>خطأ: " + err.message + "</div>";
-      }).getServiceStats();
-    });
-
-    // ---------- إحصائيات الفصل ----------
-    function loadClassStatsOptions() {
-    gs.withSuccessHandler(function (classes) {
-      var select = document.getElementById("class-stats-select");
-      if (!classes.length) {
-        select.innerHTML = '<option value="">مفيش فصول متسجلة لسه</option>';
-        return;
-      }
-      select.innerHTML = "";
-      classes.forEach(function (c) {
-        var opt = document.createElement("option");
-        opt.value = c;
-        opt.textContent = c;
-        select.appendChild(opt);
-      });
-    }).getClasses();
-    }
-
-    document.getElementById("load-class-stats").addEventListener("click", function () {
-      var className = document.getElementById("class-stats-select").value;
-      var result = document.getElementById("class-stats-result");
-      if (!className) { result.innerHTML = "<div class='msg err'>اختار فصل الأول</div>"; return; }
-
-      result.innerHTML = "<div class='msg'>جاري التحميل...</div>";
-      gs.withSuccessHandler(function (rows) {
-        renderWeeklyStats(result, rows, "class", className, "مفيش بيانات حضور مسجلة للفصل ده لسه");
-      }).withFailureHandler(function (err) {
-        result.innerHTML = "<div class='msg err'>خطأ: " + err.message + "</div>";
-      }).getClassStats(className);
-    });
-
-    // ---------- إحصائيات المرحلة ----------
-    document.getElementById("load-stage-stats").addEventListener("click", function () {
-      var stage = document.getElementById("stage-stats-select").value;
-      var result = document.getElementById("stage-stats-result");
-
-      result.innerHTML = "<div class='msg'>جاري التحميل...</div>";
-      gs.withSuccessHandler(function (rows) {
-        renderWeeklyStats(result, rows, "stage", stage, "مفيش بيانات حضور مسجلة للمرحلة دي لسه");
-      }).withFailureHandler(function (err) {
-        result.innerHTML = "<div class='msg err'>خطأ: " + err.message + "</div>";
-      }).getStageStats(stage);
-    });
 
     // ---------- الجرس: إشعارات الغياب + افتقاد واتساب ----------
     var WA_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.54-3.7 8.24-8.24 8.24z"/><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg>';
@@ -5610,6 +5794,11 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       sub.textContent = visitLine(v, true);
       text.appendChild(nameEl);
       text.appendChild(sub);
+      if (v.servantUser || v.servant) {   // صورة الخادم اللي افتقد
+        var av = svAvatar_(v.servantUser, v.servant);
+        av.title = v.servant || "";
+        item.appendChild(av);
+      }
       item.appendChild(text);
 
       item.addEventListener("click", function () {
@@ -5943,6 +6132,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       inboxResets = [];
       monthData = null; lastReportFile = null;
       lastAlerts = []; pageVisitsPending = false;
+      applyPhoto_(""); byId("pf-photo-msg").textContent = "";
       byId("rx-box").style.display = "none"; byId("rx-share").style.display = "none"; byId("rx-msg").textContent = "";
       ["cp-old", "cp-new1", "cp-new2", "pf-phone", "pf-birth", "pf-address", "pf-qual"].forEach(function (id) { byId(id).value = ""; });
       ["cp-msg", "pf-msg", "pf-name", "pf-role", "pf-avatar"].forEach(function (id) { byId(id).textContent = ""; });
@@ -6031,8 +6221,6 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
 
       // الإحصائيات
       byId("dash-stage-wrap").style.display = admin ? "" : "none";
-      setShown("stage-stats-select", admin, true);
-      if (!admin) byId("stage-stats-select").value = ME.stage;
     }
 
     // لو عدد البلاطات الظاهرة فردي، آخر واحدة بتاخد عرض الصف كله (مفيش مكان فاضي جنبها)
@@ -6049,6 +6237,8 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
     function startApp() {
       applyRole();
       updateNavBadge();
+      loadMyPhoto_();
+      loadServantPhotos_();
       if (isStaff(ME)) {   // الإداري/المالية: بس الخدام (أي نداء تاني للمخدومين السيرفر بيرفضه)
         lastAlerts = []; inboxRequests = []; inboxResets = []; inboxVisits = [];
         servantsPager.skeleton();
@@ -6062,7 +6252,6 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       loadRoster();
       loadBdayClassOptions(false);
       loadStudentClassOptions(byId("student-stage").value, "");
-      loadClassStatsOptions();
       loadAlerts();
       loadTrophy();
       loadRequests();
@@ -6086,12 +6275,16 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.addEventListener("message", function (ev) {
         var d = ev.data || {};
+        if (d.type === "app-updated") { byId("update-bar").classList.add("show"); return; }   // نسخة جديدة اتحمّلت في الخلفية
         if (d.type !== "push-nav") return;
         pendingTab = tabFromUrl_(d.url);
         openPendingTab_();
       });
       try { navigator.serviceWorker.startMessages(); } catch (e) {}
     }
+
+    byId("update-btn").addEventListener("click", function () { location.reload(); });
+    byId("update-close").addEventListener("click", function () { byId("update-bar").classList.remove("show"); });
 
     function enter() {
       byId("user-line").textContent = ME.name + " · " + roleLabelOf(ME);
@@ -6104,6 +6297,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
 
     function logout(msg) {
       pushForgetOnLogout_();
+      try { if (photoKey_()) localStorage.removeItem(photoKey_()); } catch (e) {}   // الصورة المحفوظة على الجهاز ده
       TOKEN = "";
       ME = null;
       clearSession();
