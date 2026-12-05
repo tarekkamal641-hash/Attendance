@@ -231,6 +231,14 @@
       background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 6px 14px rgba(0,0,0,0.25);
     }
     .att-count { font-size: 14px; color: var(--text); text-align: center; }
+    /* الحضور المحفوظ على الموبايل لحد ما النت يرجع */
+    .offq { margin: 8px 0 4px; padding: 10px 12px; border: 1px dashed var(--gold); border-radius: 12px; font-size: 13px; line-height: 1.8; color: var(--text); }
+    .offq-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+    .offq-row + .offq-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08); }
+    .offq-row > span { flex: 1; }
+    .offq button { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; flex-shrink: 0; }
+    .offq .offq-err { color: var(--err); }
+    .offq .offq-names { display: block; color: var(--text-dim); font-size: 12px; }
     .att-count b { color: var(--gold-light); font-size: 18px; }
     .att-count span { font-size: 12px; color: var(--text-dim); margin-inline-start: 6px; }
     .att-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,0.08); margin-top: 8px; overflow: hidden; }
@@ -1305,6 +1313,7 @@
     <div class="card">
       <p class="card-title">تسجيل حضور الجمعة</p>
       <div class="note" id="friday-note">جاري التحقق من اليوم...</div>
+      <div class="offq" id="att-offq" style="display:none;" role="status"></div>
       <label>اختار المرحلة</label>
       <select id="stage-select">
         <option value="">كل المراحل</option>
@@ -1890,7 +1899,7 @@
 
     function saveSession(t) { try { localStorage.setItem("att_token", t); } catch (e) {} }
     function loadSession() { try { return localStorage.getItem("att_token") || ""; } catch (e) { return ""; } }
-    function clearSession() { try { localStorage.removeItem("att_token"); localStorage.removeItem("att_me"); Object.keys(localStorage).forEach(function (k) { if (k.indexOf("att_swr_") === 0) localStorage.removeItem(k); }); } catch (e) {} }
+    function clearSession() { try { localStorage.removeItem("att_token"); localStorage.removeItem("att_me"); Object.keys(localStorage).forEach(function (k) { if (k.indexOf("att_swr_") === 0 || k.indexOf("att_off_") === 0) localStorage.removeItem(k); }); } catch (e) {} }
     // بيانات المستخدم (الاسم/الدور/المرحلة) بس، عشان التطبيق يفتح فوراً. السيرفر هو اللي بيتحقق من الصلاحيات فعلياً
     function saveMe(u) { try { localStorage.setItem("att_me", JSON.stringify(u)); } catch (e) {} }
     function loadMe() { try { var u = JSON.parse(localStorage.getItem("att_me") || "null"); return (u && u.role && u.name) ? u : null; } catch (e) { return null; } }
@@ -2085,10 +2094,12 @@
       b.style.display = show ? "block" : "none";
     }
     function refreshOnlineState() {
-      if (navigator.onLine === false) setOfflineBar(true, "مفيش اتصال بالإنترنت. التطبيق محتاج نت عشان يشتغل");
-      else setOfflineBar(false);
+      if (navigator.onLine === false) {
+        var n = (typeof offqCount === "function") ? offqCount() : 0;
+        setOfflineBar(true, "مفيش نت · تسجيل الحضور شغال وبيتحفظ على الموبايل" + (n ? " (" + n + " اسم مستني)" : ""));
+      } else setOfflineBar(false);
     }
-    window.addEventListener("online", refreshOnlineState);
+    window.addEventListener("online", function () { refreshOnlineState(); if (typeof syncOffq === "function") setTimeout(syncOffq, 1200); });
     window.addEventListener("offline", refreshOnlineState);
 
     function callApi(action, args, ok, fail) {
@@ -2202,20 +2213,153 @@
     // الجمعة اللي هيتسجل عليها الحضور بيحددها السيرفر: الجمعة = النهاردة، من السبت للخميس = الجمعة اللي قبلها (لأمين المرحلة/الخدمة)
     var attendanceInfo = { today: "", date: "", canRecord: true };
 
+    // ============ تسجيل الحضور من غير نت ============
+    // الكشف (الأسماء + اللي اتسجلوا) بيتحفظ على الموبايل كل مرة يتفتح والنت شغال.
+    // لو النت قاطع: الحضور بيتحفظ في طابور على الموبايل بتاريخ الجمعة بتاعته، وبيتبعت لوحده بالترتيب أول ما النت يرجع
+    function isNetErr(err) {
+      return (typeof navigator !== "undefined" && navigator.onLine === false) || !!(err && (err.offline || err.transient));
+    }
+    function offKey(kind, parts) { return "att_off_" + (ME ? ME.username : "") + "|" + kind + "|" + JSON.stringify(parts || []); }
+    function offSave(kind, parts, v) { try { localStorage.setItem(offKey(kind, parts), JSON.stringify({ v: v, t: Date.now() })); } catch (e) {} }
+    function offLoad(kind, parts) { try { var o = JSON.parse(localStorage.getItem(offKey(kind, parts)) || "null"); return o ? o.v : null; } catch (e) { return null; } }
+    function isoLocal(d) { function p(n) { return (n < 10 ? "0" : "") + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+    // نفس قاعدة السيرفر: خادم الفصل يوم الجمعة بس، أمين المرحلة/الخدمة آخر جمعة
+    function localAttendanceDates() {
+      var now = new Date(), today = isoLocal(now), fri = now.getDay() === 5;
+      var out = { today: today, isFriday: fri, canRecord: true, date: "", reason: "", offline: true };
+      if (ME && ME.role === ROLE_CLASS) {
+        if (fri) out.date = today;
+        else { out.canRecord = false; out.reason = "تسجيل الحضور بيشتغل يوم الجمعة بس"; }
+      } else {
+        out.date = isoLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() - 5 + 7) % 7));
+      }
+      return out;
+    }
+
+    // الطابور: [{ id, at, date, stage, cls, marks: [...], unmarks: [...], error? }]
+    function offqKey() { return "att_offq_" + (ME ? ME.username : ""); }
+    function offqGet() { try { var q = JSON.parse(localStorage.getItem(offqKey()) || "[]"); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+    function offqSet(q) {
+      try { if (q.length) localStorage.setItem(offqKey(), JSON.stringify(q)); else localStorage.removeItem(offqKey()); } catch (e) {}
+      renderOffq();
+    }
+    function offqAdd(item) {
+      var q = offqGet();
+      item.id = Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      item.at = Date.now();
+      q.push(item);
+      offqSet(q);
+    }
+    function offqCount() {
+      var n = 0;
+      offqGet().forEach(function (it) { if (!it.error) n += (it.marks || []).length + (it.unmarks || []).length; });
+      return n;
+    }
+    // آخر حالة لكل اسم في جمعة معيّنة حسب الطابور: true حاضر، false اتلغى
+    function offqState(date) {
+      var st = {};
+      offqGet().forEach(function (it) {
+        if (it.date !== date || it.error) return;
+        (it.marks || []).forEach(function (n) { st[n] = true; });
+        (it.unmarks || []).forEach(function (n) { st[n] = false; });
+      });
+      return st;
+    }
+
+    var offqSyncing = false;
+    function syncOffq(manual) {
+      if (offqSyncing || !ME || !TOKEN) return;
+      if (!offqGet().some(function (it) { return !it.error; })) return;
+      if (navigator.onLine === false) { if (manual) toast("لسه مفيش نت"); return; }
+      offqSyncing = true; renderOffq();
+      var sent = 0, failed = 0;
+      function finish() {
+        offqSyncing = false; renderOffq(); refreshOnlineState();
+        if (sent) toast("اتبعت الحضور اللي كان محفوظ على الموبايل" + (failed ? " (فيه " + failed + " ما اتسجلش، بص في صفحة الحضور)" : " ✓"));
+        else if (failed) toast("فيه حضور محفوظ ما اتسجلش، بص في صفحة تسجيل الحضور");
+        else if (manual) toast("النت لسه مش ثابت، هنحاول تاني لوحدنا");
+        if ((sent || failed) && currentTabName() === "attendance") loadAttendanceDates();
+      }
+      function markError(id, m) {
+        var all = offqGet();
+        all.forEach(function (x) { if (x.id === id) x.error = m || "ما اتسجلش"; });
+        failed++; offqSet(all);
+      }
+      (function next() {
+        var it = offqGet().filter(function (x) { return !x.error; })[0];
+        if (!it) return finish();
+        gs.withSuccessHandler(function (res) {
+          if (res && res.status === "success") {
+            sent++;
+            offqSet(offqGet().filter(function (x) { return x.id !== it.id; }));
+          } else markError(it.id, res && res.message);
+          next();
+        }).withFailureHandler(function (err) {
+          if (isNetErr(err)) return finish();         // النت لسه مش ثابت: هنحاول تاني بعدين
+          markError(it.id, err && err.message);
+          next();
+        }).submitAttendance(it.marks || [], it.unmarks || [], it.date);
+      })();
+    }
+
+    function renderOffq() {
+      var box = byId("att-offq");
+      if (!box) return;
+      if (navigator.onLine === false) refreshOnlineState();
+      var q = offqGet();
+      box.innerHTML = "";
+      if (!q.length) { box.style.display = "none"; return; }
+      box.style.display = "";
+      var ok = q.filter(function (x) { return !x.error; });
+      if (ok.length) {
+        var row = document.createElement("div"); row.className = "offq-row";
+        var t = document.createElement("span");
+        t.textContent = offqSyncing ? "جاري إرسال الحضور المحفوظ..."
+          : "فيه حضور " + offqCount() + " اسم محفوظ على الموبايل ده ولسه ما اتبعتش. هيتبعت لوحده أول ما النت يرجع";
+        var b = document.createElement("button"); b.className = "secondary"; b.textContent = "ابعت دلوقتي";
+        b.disabled = offqSyncing;
+        b.addEventListener("click", function () { syncOffq(true); });
+        row.appendChild(t); row.appendChild(b); box.appendChild(row);
+      }
+      q.filter(function (x) { return x.error; }).forEach(function (it) {
+        var row = document.createElement("div"); row.className = "offq-row";
+        var t = document.createElement("span");
+        var head = document.createElement("span"); head.className = "offq-err";
+        head.textContent = "ما اتسجلش حضور جمعة " + fridayLabel(it.date, "") + ": " + it.error;
+        var names = document.createElement("span"); names.className = "offq-names";
+        var parts = [];
+        if ((it.marks || []).length) parts.push("حاضر: " + it.marks.join("، "));
+        if ((it.unmarks || []).length) parts.push("إلغاء: " + it.unmarks.join("، "));
+        names.textContent = parts.join(" · ");
+        t.appendChild(head); t.appendChild(names);
+        var b = document.createElement("button"); b.className = "secondary"; b.textContent = "شيل";
+        b.addEventListener("click", function () {
+          if (!window.confirm("تشيل التسجيل ده من الموبايل؟ الأسماء دي مش هتتسجل")) return;
+          offqSet(offqGet().filter(function (x) { return x.id !== it.id; }));
+          if (currentTabName() === "attendance") loadStudentsList();
+        });
+        row.appendChild(t); row.appendChild(b); box.appendChild(row);
+      });
+    }
+
+    function showFridayNote() {
+      var note = byId("friday-note"), res = attendanceInfo;
+      if (!res.canRecord) { note.textContent = res.reason || "التسجيل مش متاح دلوقتي"; return; }
+      if (res.offline) { note.textContent = "مفيش نت: بتسجّل حضور جمعة " + fridayLabel(res.date, res.today) + "، وهيتحفظ على الموبايل لحد ما النت يرجع"; return; }
+      note.textContent = res.isFriday
+        ? "النهاردة جمعة - التسجيل شغال"
+        : "بتسجّل أو بتعدّل حضور جمعة " + fridayLabel(res.date, "") + " (الجمعة اللي فاتت)";
+    }
+
     function loadAttendanceDates() {
-      var note = byId("friday-note");
+      renderOffq();
       gs.withSuccessHandler(function (res) {
         attendanceInfo = res;
-        if (res.canRecord) {
-          note.textContent = res.isFriday
-            ? "النهاردة جمعة - التسجيل شغال"
-            : "بتسجّل أو بتعدّل حضور جمعة " + fridayLabel(res.date, "") + " (الجمعة اللي فاتت)";
-        } else {
-          note.textContent = res.reason || "التسجيل مش متاح دلوقتي";
-        }
+        showFridayNote();
         loadStudentsList();
       }).withFailureHandler(function (err) {
-        note.textContent = "خطأ: " + err.message;
+        if (isNetErr(err)) { attendanceInfo = localAttendanceDates(); showFridayNote(); loadStudentsList(); return; }
+        byId("friday-note").textContent = "خطأ: " + err.message;
       }).getAttendanceDates();
     }
     tabHooks["attendance"] = loadAttendanceDates;
@@ -2249,7 +2393,7 @@
     }
 
     // presentNames: الأسماء اللي اتسجل حضورها النهاردة فعلاً، بتظهر متعلّم عليها ومكتوب جنبها "مسجل"
-    function renderStudentsList(names, presentNames) {
+    function renderStudentsList(names, presentNames, pendingMap) {
       var list = document.getElementById("students-list");
       if (!names.length) {
         list.textContent = "مفيش أسماء في الاختيار ده.";
@@ -2271,8 +2415,10 @@
         if (saved) row.setAttribute("data-saved", "1");
         if (saved) {
           var tag = document.createElement("small");
-          tag.textContent = " · مسجل";
-          tag.style.color = "var(--ok)";
+          var pend = !!(pendingMap && pendingMap[name.toString().trim()]);
+          if (pend) row.setAttribute("data-pend", "1");
+          tag.textContent = pend ? " · محفوظ على الموبايل" : " · مسجل";
+          tag.style.color = pend ? "var(--gold-light)" : "var(--ok)";
           label.appendChild(tag);
         }
 
@@ -2308,16 +2454,18 @@
       var rows = document.querySelectorAll("#students-list .student-row");
       var sticky = byId("att-sticky"), btn = byId("submit-attendance");
       if (!rows.length) { sticky.style.display = "none"; btn.textContent = "تسجيل الحضور للمحددين"; return; }
-      var present = 0, changes = 0;
+      var present = 0, changes = 0, onPhone = 0;
       rows.forEach(function (r) {
         var on = r.querySelector("input").checked, saved = r.getAttribute("data-saved") === "1";
         if (on) present++;
         if (on !== saved) changes++;
+        else if (on && r.getAttribute("data-pend") === "1") onPhone++;
       });
       sticky.style.display = "";
       byId("att-present").textContent = present;
       byId("att-total").textContent = rows.length;
-      byId("att-pending").textContent = changes ? "· " + changes + " لسه ما اتحفظوش" : "· كله محفوظ ✓";
+      byId("att-pending").textContent = changes ? "· " + changes + " لسه ما اتحفظوش"
+        : onPhone ? "· " + onPhone + " محفوظين على الموبايل" : "· كله محفوظ ✓";
       byId("att-bar-fill").style.width = Math.round(present * 100 / rows.length) + "%";
       btn.textContent = changes ? "حفظ الحضور (" + changes + ")" : "تسجيل الحضور للمحددين";
     }
@@ -2327,17 +2475,38 @@
       byId("att-sticky").style.display = "none";
       var stage = document.getElementById("stage-select").value;
       var cls = document.getElementById("class-select").value;
+      var date = attendanceInfo.date;
+      // اللي اتسجل من السيرفر + اللي محفوظ على الموبايل ولسه ما اتبعتش لنفس الجمعة
+      function show(names, present) {
+        var saved = {}, pend = {};
+        (present || []).forEach(function (n) { saved[n.toString().trim()] = true; });
+        if (date) {
+          var st = offqState(date);
+          Object.keys(st).forEach(function (n) {
+            if (st[n]) { if (!saved[n]) pend[n] = true; saved[n] = true; }
+            else delete saved[n];
+          });
+        }
+        renderStudentsList(names, Object.keys(saved), pend);
+      }
+      function cachedPresent() { return date ? (offLoad("present", [stage, cls, date]) || []) : []; }
       gs
         .withSuccessHandler(function (names) {
+          offSave("names", [stage, cls], names);
           // بنجيب كمان اللي اتسجل حضورهم النهاردة، عشان لو رجعت تسجل اسم تاني الأسماء القديمة تفضل ظاهرة ومتعلّم عليها
           gs.withSuccessHandler(function (present) {
-            renderStudentsList(names, present);
-          }).withFailureHandler(function () {
-            renderStudentsList(names, []);
+            if (date && !attendanceInfo.offline) offSave("present", [stage, cls, date], present);
+            show(names, present);
+          }).withFailureHandler(function (err) {
+            show(names, isNetErr(err) ? cachedPresent() : []);
           }).getPresentOnDate(stage, cls);
         })
         .withFailureHandler(function (err) {
-          document.getElementById("students-list").textContent = "خطأ: " + err.message;
+          var cached = isNetErr(err) ? offLoad("names", [stage, cls]) : null;
+          if (cached) { show(cached, cachedPresent()); return; }
+          document.getElementById("students-list").textContent = isNetErr(err)
+            ? "مفيش نت، ومفيش نسخة محفوظة من الكشف ده على الموبايل. افتح الكشف ده مرة والنت شغال عشان يتحفظ"
+            : "خطأ: " + err.message;
         })
         .getStudentsByFilter(stage, cls);
     }
@@ -2358,6 +2527,12 @@
         if (select.value !== current) select.value = "";
         loadStudentsList();
       }).withFailureHandler(function (err) {
+        if (isNetErr(err)) {   // من غير نت: نكمّل بالكشف المحفوظ
+          var select = document.getElementById("class-select");
+          if (!select.options.length || select.options[0].value !== "") select.innerHTML = '<option value="">كل الفصول</option>';
+          loadStudentsList();
+          return;
+        }
         document.getElementById("students-list").textContent = "خطأ: " + err.message;
       }).getClasses(document.getElementById("stage-select").value);
     }
@@ -3194,6 +3369,25 @@ function dialNumber(num, e) {
       if (!checked.length && !unchecked.length) { msg.textContent = "اختار طالب واحد على الأقل"; msg.className = "msg err"; return; }
       if (unchecked.length && !window.confirm("هتلغي حضور " + unchecked.length + " اسم اتسجل قبل كده. متأكد؟")) return;
 
+      // من غير نت (أو فيه حضور قديم لسه في الطابور): بنحفظ التغييرات بس على الموبايل، ويتبعتوا بالترتيب
+      var changedMarks = Array.prototype.slice
+        .call(document.querySelectorAll('#students-list .student-row:not([data-saved="1"]) input[type=checkbox]:checked'))
+        .map(function (cb) { return cb.value; });
+      function saveOffline(online) {
+        if (!changedMarks.length && !unchecked.length) { msg.textContent = "مفيش تغيير جديد يتحفظ"; msg.className = "msg"; return; }
+        offqAdd({ date: attendanceInfo.date, stage: byId("stage-select").value, cls: byId("class-select").value, marks: changedMarks, unmarks: unchecked });
+        msg.textContent = ""; msg.className = "msg";
+        if (!online) toast("مفيش نت: الحضور اتحفظ على الموبايل وهيتبعت لوحده أول ما النت يرجع");
+        loadStudentsList();
+        refreshOnlineState();
+        if (online) syncOffq();
+      }
+      var queued = offqGet().some(function (x) { return !x.error; });
+      if (attendanceInfo.offline || navigator.onLine === false || queued) {
+        saveOffline(!attendanceInfo.offline && navigator.onLine !== false);
+        return;
+      }
+
       msg.textContent = "جاري الحفظ..."; msg.className = "msg";
       gs.withSuccessHandler(function (res) {
         if (res.status === "success") {
@@ -3209,8 +3403,9 @@ function dialNumber(num, e) {
           msg.className = "msg err";
         }
       }).withFailureHandler(function (err) {
+        if (isNetErr(err)) { saveOffline(false); return; }   // النت فصل وإحنا بنحفظ
         msg.textContent = "خطأ: " + err.message; msg.className = "msg err";
-      }).submitAttendance(checked, unchecked);
+      }).submitAttendance(checked, unchecked, attendanceInfo.date);
     });
 
     // ---------- بحث/تعديل/إضافة مخدوم ----------
@@ -4359,7 +4554,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
           if (b[0] === 0x50 && b[1] === 0x4B) return parseXlsx(buf);           // PK = zip = xlsx
           if (b[0] === 0xD0 && b[1] === 0xCF) throw new Error("OLD_XLS");      // ملف .xls القديم
           var txt = new TextDecoder("utf-8").decode(b);
-          if ((txt.match(/ /g) || []).length > 3) {                      // CSV محفوظ بترميز عربي قديم (ANSI)
+          if ((txt.match(/�/g) || []).length > 3) {                      // CSV محفوظ بترميز عربي قديم (ANSI)
             try { txt = new TextDecoder("windows-1256").decode(b); } catch (e) {}
           }
           return [{ name: file.name, rows: parseCsv(txt) }];
@@ -6140,9 +6335,8 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       byId("nav-badge").style.display = "none";
       resetDashboard_();
       byId("push-btn").style.display = "none"; byId("push-status").textContent = "";
-      ["students-list", "student-matches", "student-stats-result", "service-stats-result",
-       "class-stats-result", "stage-stats-result", "notif-list", "roster-list", "bday-list", "trophy-content", "requests-list", "servants-list", "visits-list", "student-month-list",
-       "sa-checklist", "sv-list", "sb-list"].forEach(function (id) { byId(id).innerHTML = ""; });
+      ["students-list", "student-matches", "student-stats-result", "att-offq", "notif-list", "roster-list", "bday-list", "trophy-content", "requests-list", "servants-list", "visits-list", "student-month-list",
+       "sa-checklist", "sv-list", "sb-list"].forEach(function (id) { var el = byId(id); if (el) el.innerHTML = ""; });
       ["student-search", "student-name", "student-phone", "student-birth", "student-address",
        "student-confessor", "stats-student-search", "roster-search",
        "bday-from", "bday-to", "attendance-search", "student-comment", "student-comment-date", "student-comment-type"].forEach(function (id) { byId(id).value = ""; });
@@ -6236,6 +6430,8 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
 
     function startApp() {
       applyRole();
+      renderOffq();
+      setTimeout(syncOffq, 1500);   // حضور اتسجل من غير نت في فتحة قبل كده
       updateNavBadge();
       loadMyPhoto_();
       loadServantPhotos_();
@@ -6297,6 +6493,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
 
     function logout(msg) {
       pushForgetOnLogout_();
+      offqSyncing = false;   // الطابور نفسه بيفضل على الموبايل ويتبعت لما نفس الحساب يدخل تاني
       try { if (photoKey_()) localStorage.removeItem(photoKey_()); } catch (e) {}   // الصورة المحفوظة على الجهاز ده
       TOKEN = "";
       ME = null;
@@ -6499,6 +6696,9 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
     refreshOnlineState();
 
     // أول ما التطبيق يفتح: لو فيه جلسة محفوظة نكمّل بيها، وإلا شاشة الدخول
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && ME) syncOffq(); });
+    setInterval(function () { if (ME && offqGet().length) syncOffq(); }, 60000);
+
     (function boot() {
       byId("auth-logo").src = document.querySelector(".header .logo").src;
       var t = loadSession();
