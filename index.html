@@ -1816,6 +1816,7 @@
       <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>التطبيق</p>
       <button class="secondary" id="set-reload" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>تحديث التطبيق لآخر نسخة</button>
       <button class="secondary set-danger" id="set-logout" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>تسجيل الخروج</button>
+      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 5 ديسمبر 2026 · فيها تسجيل الحضور من غير نت</div>
     </div>
   </div>
 
@@ -2351,14 +2352,28 @@
         : "بتسجّل أو بتعدّل حضور جمعة " + fridayLabel(res.date, "") + " (الجمعة اللي فاتت)";
     }
 
+    // واي فاي متوصل بس من غير نت فعلي (أو نت ضعيف جدًا): ما نستناش، بعد ثواني بنكمّل بالنسخة المحفوظة
+    var NET_WAIT_MS = 7000;
+    function netRace(ms, onTimeout) {
+      var settled = false;
+      var t = setTimeout(function () { if (!settled && onTimeout() !== false) settled = true; }, ms);
+      return function claim() { if (settled) return false; settled = true; clearTimeout(t); return true; };
+    }
+
     function loadAttendanceDates() {
       renderOffq();
+      function goOffline() { attendanceInfo = localAttendanceDates(); showFridayNote(); loadStudentsList(); }
+      if (navigator.onLine === false) { goOffline(); return; }
+      byId("friday-note").textContent = "جاري التحقق من اليوم...";
+      var claim = netRace(NET_WAIT_MS, goOffline);
       gs.withSuccessHandler(function (res) {
+        if (!claim()) return;
         attendanceInfo = res;
         showFridayNote();
         loadStudentsList();
       }).withFailureHandler(function (err) {
-        if (isNetErr(err)) { attendanceInfo = localAttendanceDates(); showFridayNote(); loadStudentsList(); return; }
+        if (!claim()) return;
+        if (isNetErr(err)) { goOffline(); return; }
         byId("friday-note").textContent = "خطأ: " + err.message;
       }).getAttendanceDates();
     }
@@ -2490,18 +2505,32 @@
         renderStudentsList(names, Object.keys(saved), pend);
       }
       function cachedPresent() { return date ? (offLoad("present", [stage, cls, date]) || []) : []; }
+      function showCached() {
+        var c = offLoad("names", [stage, cls]);
+        if (!c) return false;
+        show(c, cachedPresent());
+        return true;
+      }
+      // وضع من غير نت: الكشف المحفوظ على طول من غير ما نستنى السيرفر
+      if ((attendanceInfo.offline || navigator.onLine === false) && showCached()) return;
+      var claim = netRace(NET_WAIT_MS, showCached);   // لو مفيش نسخة محفوظة بنفضل مستنيين السيرفر
       gs
         .withSuccessHandler(function (names) {
           offSave("names", [stage, cls], names);
+          if (!claim()) return;
           // بنجيب كمان اللي اتسجل حضورهم النهاردة، عشان لو رجعت تسجل اسم تاني الأسماء القديمة تفضل ظاهرة ومتعلّم عليها
+          var claimP = netRace(NET_WAIT_MS, function () { show(names, cachedPresent()); });
           gs.withSuccessHandler(function (present) {
             if (date && !attendanceInfo.offline) offSave("present", [stage, cls, date], present);
+            if (!claimP()) return;
             show(names, present);
           }).withFailureHandler(function (err) {
+            if (!claimP()) return;
             show(names, isNetErr(err) ? cachedPresent() : []);
           }).getPresentOnDate(stage, cls);
         })
         .withFailureHandler(function (err) {
+          if (!claim()) return;
           var cached = isNetErr(err) ? offLoad("names", [stage, cls]) : null;
           if (cached) { show(cached, cachedPresent()); return; }
           document.getElementById("students-list").textContent = isNetErr(err)
@@ -3377,10 +3406,10 @@ function dialNumber(num, e) {
         if (!changedMarks.length && !unchecked.length) { msg.textContent = "مفيش تغيير جديد يتحفظ"; msg.className = "msg"; return; }
         offqAdd({ date: attendanceInfo.date, stage: byId("stage-select").value, cls: byId("class-select").value, marks: changedMarks, unmarks: unchecked });
         msg.textContent = ""; msg.className = "msg";
-        if (!online) toast("مفيش نت: الحضور اتحفظ على الموبايل وهيتبعت لوحده أول ما النت يرجع");
+        if (!online || attendanceInfo.offline) toast("مفيش نت: الحضور اتحفظ على الموبايل وهيتبعت لوحده أول ما النت يرجع");
         loadStudentsList();
         refreshOnlineState();
-        if (online) syncOffq();
+        if (navigator.onLine !== false) syncOffq();
       }
       var queued = offqGet().some(function (x) { return !x.error; });
       if (attendanceInfo.offline || navigator.onLine === false || queued) {
@@ -3389,7 +3418,10 @@ function dialNumber(num, e) {
       }
 
       msg.textContent = "جاري الحفظ..."; msg.className = "msg";
+      // لو السيرفر ما ردّش في 12 ثانية بنحفظ على الموبايل (لو الطلب وصل فعلاً، الإرسال التاني مش بيغيّر حاجة)
+      var claimS = netRace(12000, function () { saveOffline(false); });
       gs.withSuccessHandler(function (res) {
+        if (!claimS()) return;
         if (res.status === "success") {
           toast("تم تسجيل حضور " + res.marked.length + " مخدوم" +
             (res.date && res.date !== attendanceInfo.today ? " ليوم " + fridayLabel(res.date, "") : "") +
@@ -3403,6 +3435,7 @@ function dialNumber(num, e) {
           msg.className = "msg err";
         }
       }).withFailureHandler(function (err) {
+        if (!claimS()) return;
         if (isNetErr(err)) { saveOffline(false); return; }   // النت فصل وإحنا بنحفظ
         msg.textContent = "خطأ: " + err.message; msg.className = "msg err";
       }).submitAttendance(checked, unchecked, attendanceInfo.date);
