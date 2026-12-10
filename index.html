@@ -225,6 +225,20 @@
     label.student-row { margin: 0; cursor: pointer; border-radius: 10px; padding: 13px 8px; transition: background .15s; user-select: none; -webkit-tap-highlight-color: transparent; }
     label.student-row:active { background: rgba(217,168,92,0.12); }
     label.student-row.on { background: rgba(147,212,147,0.10); }
+    /* كشف الحضور: كل صف كارت بنفس الشكل، والعلامة دايرة جنب الاسم */
+    #students-list label.student-row { justify-content: flex-start; gap: 12px; background: rgba(0,0,0,.14); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 7px; padding: 12px; }
+    #students-list label.student-row:last-of-type { border-bottom: 1px solid var(--border); }
+    #students-list label.student-row.on { background: rgba(147,212,147,.12); border-color: rgba(147,212,147,.45); }
+    #students-list label.student-row:active { background: rgba(217,168,92,.14); }
+    #students-list label.student-row > span { flex: 1; min-width: 0; }
+    #students-list label.student-row input[type=checkbox] {
+      order: -1; appearance: none; -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; margin: 0;
+      border: 2px solid var(--border); background: transparent; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .15s, border-color .15s;
+    }
+    #students-list label.student-row input[type=checkbox]:checked { background: #8fd18f; border-color: #8fd18f; }
+    #students-list label.student-row input[type=checkbox]:checked::after { content: "✓"; color: #1e3a1e; font-weight: 900; font-size: 16px; line-height: 1; }
+    #students-list label.student-row input[type=checkbox]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    #students-list .sr-phone { display: block; font-size: 12px; color: var(--text-dim); direction: ltr; text-align: right; margin-top: 2px; }
     label.student-row.on > span { color: var(--ok); font-weight: 700; }
     .att-sticky {
       position: sticky; top: 0; z-index: 5; margin: 12px -6px 0; padding: 10px 12px;
@@ -246,6 +260,16 @@
     .att-savebar { position: sticky; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 5; padding-top: 10px; }
     .att-savebar button { margin-top: 0; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
 
+    /* صفحة فاضية بأيقونة وزرار */
+    .empty-st { text-align: center; padding: 26px 10px 14px; }
+    .empty-st .es-ic { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; background: rgba(217,168,92,.14); color: var(--gold-light); }
+    .empty-st b { display: block; font-size: 16px; margin-bottom: 6px; color: var(--text); }
+    .empty-st small { display: block; color: var(--text-dim); font-size: 13px; margin-bottom: 14px; }
+    .empty-st .es-btn { width: auto; display: inline-block; margin: 0; padding: 10px 20px; }
+    /* شكل التحميل في القوائم البسيطة: نفس لمعة الهيكل، صفوف بارتفاع صف عادي */
+    .skel.skel-blk { height: 46px; border-radius: 12px; margin-bottom: 8px; }
+    .skel.skel-blk:nth-child(2) { opacity: .85; } .skel.skel-blk:nth-child(3) { opacity: .7; } .skel.skel-blk:nth-child(4) { opacity: .55; } .skel.skel-blk:nth-child(n+5) { opacity: .4; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .msg { margin-top: 12px; font-size: 12.5px; text-align: center; min-height: 16px; }
     .msg.ok { color: var(--ok); }
     .msg.err { color: var(--err); }
@@ -332,9 +356,21 @@
     /* ---------- صف الرجوع/الرئيسية ---------- */
     .subnav-row {
       display: flex;
-      gap: 8px;
-      margin: -4px 4px 14px;
+      align-items: center;
+      gap: 10px;
+      margin: -2px 4px 14px;
     }
+    /* رأس الصفحة: زرار رجوع صغير + عنوان كبير */
+    .subnav-btn.page-back { width: 38px; height: 38px; padding: 0; border-radius: 50%; justify-content: center; color: var(--gold-light); flex-shrink: 0; }
+    .page-title { margin: 0; font-size: 22px; font-weight: 900; color: var(--text); line-height: 1.3; }
+    /* العنوان الصغير اللي جوه أول كارت بقى مكرر مع عنوان الصفحة */
+    #panel-attendance > .card:first-child > .card-title:first-child,
+    #panel-roster > .card:first-child > .card-title:first-child,
+    #panel-import > .card:first-child > .card-title:first-child,
+    #panel-servants > .card:first-child > .card-title:first-child,
+    #panel-birthdays > .card:first-child > .card-title:first-child,
+    #panel-servants-birthdays > .card:first-child > .card-title:first-child,
+    #panel-newyear > .card:first-child > h2:first-child { display: none; }
     .subnav-btn {
       display: flex;
       align-items: center;
@@ -350,6 +386,18 @@
     }
 
     /* ---------- الرئيسية (شبكة الاختصارات) ---------- */
+    /* كارت ملخص الجمعة اللي فاتت في الرئيسية */
+    .home-sum { border: 1px solid var(--gold); border-radius: 18px; padding: 14px; margin: 0 2px 14px; background: linear-gradient(135deg, rgba(217,168,92,.18), rgba(0,0,0,.12)); }
+    .home-sum .hs-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .home-sum small { color: var(--text-dim); font-size: 12.5px; }
+    .home-sum .hs-pct { color: #8fc1e3; font-weight: 900; font-size: 18px; }
+    .home-sum .hs-big { display: flex; align-items: baseline; gap: 8px; }
+    .home-sum .hs-big b { font-size: 30px; color: var(--text); line-height: 1.2; }
+    .home-sum .hs-bar { height: 6px; border-radius: 4px; background: rgba(0,0,0,.25); margin: 8px 0 12px; overflow: hidden; }
+    .home-sum .hs-bar i { display: block; height: 100%; background: linear-gradient(90deg, #d9a85c, #f0cb8f); border-radius: 4px; }
+    .home-sum .hs-act { display: flex; gap: 8px; }
+    .home-sum .hs-act button { flex: 1; margin: 0; padding: 9px 6px; font-size: 13px; }
+    html[data-theme="light"] .home-sum .hs-pct { color: #2f6f9a; }
     .home-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -574,6 +622,21 @@
     .sd-round { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); background: rgba(255,255,255,0.08); color: var(--gold-light); text-decoration: none; cursor: pointer; }
     .sd-round.wa { color: #7fe0a0; }
     .sd-round.disabled { opacity: 0.3; pointer-events: none; }
+    /* دواير الاتصال والواتساب بتظهر لما يتكتب رقم بس */
+    .sfield .acts .sd-round.disabled { display: none; }
+    /* الكروت الإضافية في بيانات المخدوم بتتقفل وتتفتح */
+    .sd-collapsible > .sd-card-title { cursor: pointer; user-select: none; }
+    .sd-collapsible > .sd-card-title .sd-tog { margin-inline-start: auto; font-size: 12.5px; font-weight: 400; color: var(--gold-light); white-space: nowrap; }
+    .sd-collapsible.sd-closed > :not(.sd-card-title):not(.sd-keep) { display: none !important; }
+    .sd-collapsible.sd-closed { padding-bottom: 12px; }
+    /* التاريخ بالعربي فوق خانة التاريخ (الخانة نفسها لسه بتفتح منتقي التاريخ بتاع الموبايل) */
+    .dwrap { position: relative; display: flex; flex: 1; min-width: 0; }
+    .dwrap > input[type=date] { flex: 1; width: 100%; color: transparent !important; -webkit-text-fill-color: transparent; }
+    .dwrap > input[type=date]::-webkit-datetime-edit { color: transparent; }
+    /* أيقونة التقويم بتاعة المتصفح: مخفية بس لسه شغالة على الخانة كلها (لمسة في أي حتة تفتح التقويم) */
+    .dwrap > input[type=date]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+    .dwrap > .dshow { position: absolute; inset: 0; display: flex; align-items: center; pointer-events: none; color: var(--text); white-space: nowrap; overflow: hidden; }
+    .dwrap > .dshow.empty { color: var(--text-dim); }
     .sd-age { padding: 3px 11px; border-radius: 12px; background: rgba(217,168,92,0.24); color: var(--gold-light); font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
     button.sd-outline { border-color: var(--gold); color: var(--gold-light); border-radius: 14px; padding: 13px; margin-top: 10px; }
     #panel-student button.primary { border-radius: 14px; }
@@ -1237,7 +1300,8 @@
       </button>
     </div>
 
-    <div class="bell-wrap" style="margin-inline-start:8px;">
+    <!-- الجرس اللي فوق مستخبي: الإشعارات وعدّادها في الشريط السفلي -->
+    <div class="bell-wrap" style="margin-inline-start:8px; display:none;">
       <button class="bell-btn" id="bell-btn" aria-label="الإشعارات">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
         <span class="bell-badge" id="bell-badge" style="display:none;">0</span>
@@ -1272,6 +1336,7 @@
 
   <!-- ============ الرئيسية (شبكة الاختصارات) ============ -->
   <div class="panel active" id="panel-home">
+    <div class="home-sum" id="home-sum" style="display:none;"></div>
     <div class="note staff-note" id="staff-note" style="display:none;"></div>
     <div class="home-grid">
       <button class="tab-btn home-tile home-tile-primary" data-tab="attendance">
@@ -1326,11 +1391,11 @@
   </div>
 
   <div class="subnav-row" id="subnav-row" style="display:none;">
-    <button class="subnav-btn" id="back-btn">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg>
-      رجوع
+    <button class="subnav-btn page-back" id="back-btn" aria-label="رجوع" title="رجوع">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg>
     </button>
-    <button class="subnav-btn" id="gohome-btn">
+    <h1 class="page-title" id="page-title"></h1>
+    <button class="subnav-btn" id="gohome-btn" style="display:none;">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3z"/></svg>
       الرئيسية
     </button>
@@ -1352,12 +1417,12 @@
       <label>اختار الفصل</label>
       <select id="class-select"><option value="">جاري تحميل الفصول...</option></select>
       <label>ابحث بالاسم</label>
-      <input type="text" id="attendance-search" placeholder="اكتب الاسم أو جزء منه" autocomplete="off">
+      <input type="text" id="attendance-search" placeholder="اكتب الاسم أو رقم التليفون" autocomplete="off">
       <div class="att-sticky" id="att-sticky" style="display:none;">
         <div class="att-count"><b id="att-present">0</b> حاضر من <b id="att-total">0</b><span id="att-pending"></span></div>
         <div class="att-bar"><div class="att-bar-fill" id="att-bar-fill"></div></div>
       </div>
-      <div id="students-list" style="margin-top:6px;">جاري تحميل الأسماء...</div>
+      <div id="students-list" style="margin-top:6px;"><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><span class="sr-only">جاري التحميل...</span></div>
       <div class="att-savebar">
         <button class="primary" id="submit-attendance">تسجيل الحضور للمحددين</button>
       </div>
@@ -1370,6 +1435,7 @@
     <div class="card">
       <p class="card-title">قائمة المخدومين</p>
       <button class="secondary" id="rx-toggle" type="button" style="margin-top:8px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>تصدير القائمة (PDF / Excel)</button>
+      <button class="secondary" id="roster-import-btn" type="button" style="margin-top:8px; display:none;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg> استيراد كشف Excel</button>
       <div class="rx-box" id="rx-box" style="display:none;">
         <div class="rx-scope" id="rx-scope"></div>
         <div class="rx-label">البيانات اللي هتظهر في القائمة</div>
@@ -1403,7 +1469,7 @@
       <select id="roster-class-select"><option value="">جاري تحميل الفصول...</option></select>
       <label>ابحث بالاسم</label>
       <input type="text" id="roster-search" placeholder="اكتب الاسم أو رقم التليفون">
-      <div id="roster-list" style="margin-top:14px;">جاري تحميل القائمة...</div>
+      <div id="roster-list" style="margin-top:14px;"><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><span class="sr-only">جاري التحميل...</span></div>
     </div>
   </div>
 
@@ -1528,7 +1594,7 @@
         <button type="button" class="sv-mode active" data-mode="servant">إحصائيات خادم</button>
         <button type="button" class="sv-mode" data-mode="stage">إحصائيات مرحلة</button>
       </div>
-      <div id="sv-list">جاري تحميل القائمة...</div>
+      <div id="sv-list"><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><span class="sr-only">جاري التحميل...</span></div>
       <div id="sv-stage-list" style="display:none;"></div>
     </div>
   </div>
@@ -1548,7 +1614,7 @@
         </div>
       </div>
       <button class="secondary" id="sb-clear" style="margin-top:10px;">مسح الفترة (عرض الكل)</button>
-      <div id="sb-list" style="margin-top:14px;">جاري تحميل القائمة...</div>
+      <div id="sb-list" style="margin-top:14px;"><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><span class="sr-only">جاري التحميل...</span></div>
     </div>
   </div>
 
@@ -1585,7 +1651,7 @@
         <div class="msg" id="as-msg"></div>
         <div class="role-hint">الخادم ده هيتسجل في الشيت من غير حساب دخول، وتقدر تتابع حضوره وبياناته من التطبيق. لو عمل حساب بعد كده بنفس الاسم بيتربط بيه تلقائي.</div>
       </div>
-      <div id="servants-list" style="margin-top:4px;">جاري تحميل القائمة...</div>
+      <div id="servants-list" style="margin-top:4px;"><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><span class="sr-only">جاري التحميل...</span></div>
     </div>
   </div>
 
@@ -1593,7 +1659,7 @@
   <div class="panel" id="panel-visits">
     <div class="card">
       <p class="card-title">المخدومين الذين تم افتقادهم</p>
-      <div id="visits-list" style="margin-top:4px;">جاري تحميل القائمة...</div>
+      <div id="visits-list" style="margin-top:4px;"><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><span class="sr-only">جاري التحميل...</span></div>
     </div>
   </div>
 
@@ -1623,7 +1689,7 @@
       </div>
       <button class="secondary" id="bday-clear" style="margin-top:10px;">مسح الفترة (عرض الكل)</button>
 
-      <div id="bday-list" style="margin-top:14px;">جاري تحميل أعياد الميلاد...</div>
+      <div id="bday-list" style="margin-top:14px;"><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><span class="sr-only">جاري التحميل...</span></div>
     </div>
   </div>
 
@@ -1675,15 +1741,15 @@
       </div>
     </div>
 
-    <div class="sd-card">
+    <div class="sd-card sd-collapsible" id="sd-spirit-card">
       <p class="sd-card-title">البيانات الروحية والخدمية</p>
       <div class="sd-lbl">أب الاعتراف</div>
       <div class="sfield lockable"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v4M10.3 4.3h3.4M12 6.5l5 4v10H7v-10z"/><path d="M10 20.5v-5a2 2 0 0 1 4 0v5M3 20.5h18M5 12.5v8M19 12.5v8"/></svg></span><input type="text" id="student-confessor"><span class="sd-pen">✎</span></div>
 
-      <button class="primary" id="save-student">حفظ بيانات المخدوم</button>
-      <button class="secondary sd-outline" id="new-student-btn" type="button">＋ مخدوم جديد (تفريغ الخانات)</button>
-      <button class="secondary sd-ghost" id="cancel-student-btn" type="button" style="display:none;">إلغاء التعديل</button>
-      <div class="msg" id="student-msg"></div>
+      <button class="sd-keep primary" id="save-student">حفظ بيانات المخدوم</button>
+      <button class="sd-keep secondary sd-outline" id="new-student-btn" type="button">＋ مخدوم جديد (تفريغ الخانات)</button>
+      <button class="sd-keep secondary sd-ghost" id="cancel-student-btn" type="button" style="display:none;">إلغاء التعديل</button>
+      <div class="msg sd-keep" id="student-msg"></div>
     </div>
 
     <div class="sd-card" id="student-att-card" style="display:none;">
@@ -1691,7 +1757,7 @@
       <div id="student-att-body"></div>
     </div>
 
-    <div class="sd-card">
+    <div class="sd-card sd-collapsible" id="sd-comment-card">
       <p class="sd-card-title"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 20v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span> تعليق ومتابعة الافتقاد</p>
       <div class="sd-lbl">التعليق</div>
       <div class="sfield area"><textarea id="student-comment" rows="4" placeholder="اكتب ملاحظاتك عن المخدوم هنا..."></textarea></div>
@@ -1768,7 +1834,7 @@
           <label style="margin-top:8px;">الفصل</label>
           <select id="month-class"><option value="">كل الفصول</option></select>
         </div>
-        <div id="student-month-list" style="margin-top:12px;">جاري تحميل الحضور...</div>
+        <div id="student-month-list" style="margin-top:12px;"><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><div class="skel skel-blk"></div><span class="sr-only">جاري التحميل...</span></div>
       </div>
 
       <div class="subpanel" id="subpanel-monthly-report">
@@ -1850,7 +1916,7 @@
       <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>التطبيق</p>
       <button class="secondary" id="set-reload" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>تحديث التطبيق لآخر نسخة</button>
       <button class="secondary set-danger" id="set-logout" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>تسجيل الخروج</button>
-      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 10 ديسمبر 2026 (2) · حاضرين وغايبين في الشارت</div>
+      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 10 ديسمبر 2026 (3) · شكل جديد + بحث بالرقم في الحضور</div>
     </div>
   </div>
 
@@ -1940,7 +2006,7 @@
     function loadMe() { try { var u = JSON.parse(localStorage.getItem("att_me") || "null"); return (u && u.role && u.name) ? u : null; } catch (e) { return null; } }
 
     // بوابة موحّدة: كل نداء للسيرفر بيروح لدالة api مع توكن الجلسة
-    var API_METHODS = ["getClasses", "getStudentsByFilter", "getRoster", "getBirthdays", "submitAttendance", "searchStudents",
+    var API_METHODS = ["getClasses", "getStudentsByFilter", "getAttendancePhones", "getRoster", "getBirthdays", "submitAttendance", "searchStudents",
       "addOrUpdateStudent", "getStudentStats", "getStudentAttendanceCard", "getStudentsMonthAttendance", "getStatsDashboard",
       "getAbsenceAlerts", "getTopPerformer",
       "confirmTransferRequest", "confirmMoveStudent", "getPendingTransferRequests", "respondTransferRequest", "deleteStudent", "getServants",
@@ -2203,9 +2269,16 @@
       document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
       document.getElementById("panel-" + tabName).classList.add("active");
       document.getElementById("subnav-row").style.display = tabName === "home" ? "none" : "flex";
+      byId("page-title").textContent = PAGE_TITLES[tabName] || "";
       if (tabHooks[tabName] && ME) tabHooks[tabName]();
     }
 
+    var PAGE_TITLES = {
+      attendance: "تسجيل الحضور", roster: "قائمة المخدومين", newyear: "بداية سنة جديدة", "import": "استيراد كشف Excel",
+      "servants-hub": "الخدام", "servants-attendance": "حضور الخدام", "servants-visits": "إحصائيات الخدام",
+      "servants-birthdays": "أعياد ميلاد الخدام", servants: "بيانات الخدام", visits: "الافتقاد", birthdays: "أعياد الميلاد",
+      student: "بيانات مخدوم", stats: "الإحصائيات", notifications: "الإشعارات", settings: "الإعدادات", profile: "ملفي"
+    };
     // أقسام بتحمّل بياناتها كل مرة تتفتح (عشان تبقى محدّثة)
     var tabHooks = {};
 
@@ -2219,6 +2292,91 @@
     });
 
     document.getElementById("back-btn").addEventListener("click", goBack);
+    // صفحة فاضية: أيقونة + جملة + زرار (بدل جملة لوحدها)
+    var EMPTY_ICON = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 8v6M16 11h6"/></svg>';
+    function emptyState(box, title, sub, btnText, onClick) {
+      box.innerHTML = "";
+      var w = el("div", "empty-st");
+      var ic = el("div", "es-ic"); ic.innerHTML = EMPTY_ICON; w.appendChild(ic);
+      w.appendChild(el("b", "", title));
+      if (sub) w.appendChild(el("small", "", sub));
+      if (btnText) {
+        var b = el("button", "primary es-btn", btnText); b.type = "button";
+        b.addEventListener("click", onClick); w.appendChild(b);
+      }
+      box.appendChild(w);
+    }
+    function emptyNoStudents_(box) {
+      var canAdd = ME && !isStaff(ME);
+      var leader = ME && (ME.role === ROLE_ADMIN || ME.role === ROLE_STAGE);
+      emptyState(box, "مفيش مخدومين في الاختيار ده لسه",
+        canAdd ? (leader ? "ضيف أول مخدوم، أو استورد الكشف من Excel" : "ضيف أول مخدوم في الفصل") : "",
+        canAdd ? "＋ ضيف مخدوم" : "", function () { goToTab("student"); byId("new-student-btn").click(); });
+    }
+
+    function skel(box, n) {
+      if (!box) return;
+      var h = "";
+      for (var i = 0; i < (n || 4); i++) h += '<div class="skel skel-blk"></div>';
+      box.innerHTML = h + '<span class="sr-only">جاري التحميل...</span>';
+    }
+
+    // ---------- التواريخ بالعربي: "7 مارس 2010" بدل mm/dd/yyyy (القيمة نفسها لسه YYYY-MM-DD) ----------
+    function arDateText_(iso) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+      var MN = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+      return m ? Number(m[3]) + " " + MN[Number(m[2]) - 1] + " " + m[1] : "";
+    }
+    function enhanceDateInput_(inp) {
+      if (!inp || inp.getAttribute("data-ar") === "1") return;
+      inp.setAttribute("data-ar", "1");
+      var wrap = document.createElement("span"); wrap.className = "dwrap";
+      inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+      var show = document.createElement("span"); show.className = "dshow"; wrap.appendChild(show);
+      var cs = getComputedStyle(inp);
+      show.style.paddingRight = cs.paddingRight; show.style.paddingLeft = "34px"; show.style.fontSize = cs.fontSize;
+      function upd() {
+        var t = arDateText_(inp.value);
+        show.textContent = t || "يوم / شهر / سنة";
+        show.classList.toggle("empty", !t);
+      }
+      // لما الكود يكتب القيمة بنفسه (فتح مخدوم مثلاً) من غير event
+      var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+      try {
+        Object.defineProperty(inp, "value", {
+          configurable: true,
+          get: function () { return d.get.call(this); },
+          set: function (v) { d.set.call(this, v); upd(); }
+        });
+      } catch (e) {}
+      inp.addEventListener("input", upd);
+      inp.addEventListener("change", upd);
+      upd();
+    }
+    document.querySelectorAll('input[type="date"]').forEach(enhanceDateInput_);
+
+    // ---------- الكروت الإضافية في بيانات المخدوم: بتتقفل وتتفتح (والاختيار بيتحفظ) ----------
+    document.querySelectorAll(".sd-collapsible").forEach(function (card) {
+      var t = card.querySelector(".sd-card-title"), key = "att_sdc_" + card.id;
+      var tog = document.createElement("span"); tog.className = "sd-tog"; t.appendChild(tog);
+      function set(closed) {
+        card.classList.toggle("sd-closed", closed);
+        tog.textContent = closed ? "▼ افتح" : "▲ اقفل";
+        t.setAttribute("aria-expanded", closed ? "false" : "true");
+      }
+      var saved = null; try { saved = localStorage.getItem(key); } catch (e) {}
+      set(saved === null ? true : saved === "1");
+      t.setAttribute("role", "button"); t.tabIndex = 0;
+      function flip() {
+        var closed = !card.classList.contains("sd-closed");
+        set(closed);
+        try { localStorage.setItem(key, closed ? "1" : "0"); } catch (e) {}
+      }
+      t.addEventListener("click", flip);
+      t.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+    });
+
+    document.getElementById("roster-import-btn").addEventListener("click", function () { goToTab("import"); });
     document.getElementById("gohome-btn").addEventListener("click", function () {
       navStack = [];
       goToTab("home", { skipHistory: true });
@@ -2232,6 +2390,7 @@
       document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
       document.getElementById("panel-home").classList.add("active");
       document.getElementById("subnav-row").style.display = "none";
+      if (ME) loadHomeSummary();   // بيتحدّث بعد تسجيل حضور (من الكاش الأول، فمش بيتأخر)
     }
     document.getElementById("home-link").addEventListener("click", goHome);
     document.getElementById("home-link-text").addEventListener("click", goHome);
@@ -2426,26 +2585,69 @@
     }
 
     // بتخفي الأسماء اللي مش مطابقة للبحث (من غير ما تمسحها، فالتحديدات بتفضل زي ما هي)
+    // البحث بالرقم: الأرقام بتتجاب مرة واحدة للكشف المفتوح (وبتتحفظ على الموبايل للبحث من غير نت)
+    var attPhones = null, attPhonesKey = "", attPhonesLoading = false;
+    function digitsOnly(s) {
+      return String(s || "").replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+        .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }).replace(/\D/g, "");
+    }
+    function isPhoneSearch(raw) { return digitsOnly(raw).length >= 3 && !/[A-Za-z\u0621-\u064A]/.test(raw); }
+    function ensureAttPhones() {
+      var stage = byId("stage-select").value, cls = byId("class-select").value, key = stage + "|" + cls;
+      if (attPhonesKey === key && (attPhones || attPhonesLoading)) return;
+      attPhonesKey = key; attPhones = null; attPhonesLoading = true;
+      var cached = offLoad("phones", [stage, cls]);
+      if (cached) { attPhones = cached; attPhonesLoading = false; filterStudentsList(); }
+      gs.withSuccessHandler(function (list) {
+        if (attPhonesKey !== key) return;
+        var map = {};
+        (list || []).forEach(function (x) { map[String(x[0]).trim()] = x[1]; });
+        attPhones = map; attPhonesLoading = false;
+        offSave("phones", [stage, cls], map);
+        filterStudentsList();
+      }).withFailureHandler(function () {
+        if (attPhonesKey === key) attPhonesLoading = false;
+      }).getAttendancePhones(stage, cls);
+    }
     function filterStudentsList() {
-      var q = normAr(document.getElementById("attendance-search").value);
+      var raw = document.getElementById("attendance-search").value;
+      var q = normAr(raw);
       var tokens = q ? q.split(" ") : [];
+      var byPhone = isPhoneSearch(raw), qd = byPhone ? digitsOnly(raw) : "";
+      if (byPhone) ensureAttPhones();
       var rows = document.querySelectorAll("#students-list .student-row");
       var shown = 0;
       rows.forEach(function (row) {
-        var n = row.getAttribute("data-norm") || "";
-        var ok = tokens.every(function (t) { return n.indexOf(t) !== -1; });
+        var ok, ph = row.querySelector(".sr-phone");
+        if (byPhone) {
+          var num = attPhones ? (attPhones[row.querySelector("input").value.trim()] || "") : "";
+          ok = !!num && num.indexOf(qd) !== -1;
+          if (ok) {   // الرقم بيظهر تحت الاسم عشان تتأكد إنه هو
+            if (!ph) { ph = document.createElement("small"); ph.className = "sr-phone"; row.querySelector("span").appendChild(ph); }
+            ph.textContent = num;
+          }
+        } else {
+          var n = row.getAttribute("data-norm") || "";
+          ok = tokens.every(function (t) { return n.indexOf(t) !== -1; });
+        }
+        if (ph && !(byPhone && ok)) ph.remove();
         row.style.display = ok ? "" : "none";
         if (ok) shown++;
       });
       var empty = document.getElementById("students-empty");
-      if (empty) empty.style.display = (rows.length && !shown) ? "" : "none";
+      if (empty) {
+        empty.style.display = (rows.length && !shown) ? "" : "none";
+        empty.textContent = byPhone
+          ? (attPhones ? "مفيش مخدوم رقمه فيه " + qd + " في الاختيار ده." : "جاري البحث بالرقم...")
+          : "مفيش اسم بالشكل ده في الاختيار الحالي.";
+      }
     }
 
     // presentNames: الأسماء اللي اتسجل حضورها النهاردة فعلاً، بتظهر متعلّم عليها ومكتوب جنبها "مسجل"
     function renderStudentsList(names, presentNames, pendingMap) {
       var list = document.getElementById("students-list");
       if (!names.length) {
-        list.textContent = "مفيش أسماء في الاختيار ده.";
+        emptyNoStudents_(list);
         updateAttCounter();
         return;
       }
@@ -2520,7 +2722,7 @@
     }
 
     function loadStudentsList() {
-      document.getElementById("students-list").textContent = "جاري تحميل الأسماء...";
+      skel(document.getElementById("students-list"), 6);
       byId("att-sticky").style.display = "none";
       var stage = document.getElementById("stage-select").value;
       var cls = document.getElementById("class-select").value;
@@ -2934,7 +3136,7 @@ function dialNumber(num, e) {
       var d = byId("sa-date").value;
       var box = byId("sa-checklist");
       if (!d) { box.innerHTML = ""; return; }
-      box.textContent = "جاري تحميل الأسماء...";
+      skel(box, 6);
       gs.withSuccessHandler(function (res) {
         box.innerHTML = "";
         if (!res.servants.length) { box.textContent = "مفيش خدام في نطاقك."; return; }
@@ -2993,7 +3195,7 @@ function dialNumber(num, e) {
     // ---------- إحصائيات الخادم: نسبة حضور الخدمة + افتقاد تليفون + افتقاد منزل ----------
     function loadServantVisits() {
       var box = byId("sv-list");
-      box.textContent = "جاري التحميل...";
+      skel(box, 5);
       gs.withSuccessHandler(function (res) {
         byId("sv-year").textContent = "سنة الخدمة " + res.yearLabel;
         box.innerHTML = "";
@@ -3055,7 +3257,7 @@ function dialNumber(num, e) {
     // ---------- أعياد ميلاد الخدام ----------
     function loadServantBirthdays() {
       var box = byId("sb-list");
-      box.textContent = "جاري التحميل...";
+      skel(box, 5);
       gs.withSuccessHandler(function (items) {
         box.innerHTML = "";
         if (!items.length) { box.textContent = "مفيش أعياد ميلاد في الفترة دي (أو الخدام ماكتبوش تاريخ ميلادهم)."; return; }
@@ -3086,7 +3288,7 @@ function dialNumber(num, e) {
     // ---------- إحصائيات المرحلة: كام خادم حضر في كل جمعة ----------
     function loadServantStageStats() {
       var box = byId("sv-stage-list");
-      box.textContent = "جاري التحميل...";
+      skel(box, 4);
       gs.withSuccessHandler(function (res) {
         byId("sv-year").textContent = "سنة الخدمة " + res.yearLabel;
         box.innerHTML = "";
@@ -3248,7 +3450,7 @@ function dialNumber(num, e) {
           if (seq !== st.seq) return;                      // طلب قديم (اتغير الفلتر/البحث)
           st.loading = false;
           var pg = asPage(res, st.offset, PAGE_SIZE), items = pg.items || [];
-          if (first && !items.length) { box().textContent = cfg.emptyMsg; return; }
+          if (first && !items.length) { if (cfg.empty) cfg.empty(box()); else box().textContent = cfg.emptyMsg; return; }
           clearSent();
           cfg.render(items, !first);
           st.offset += items.length;
@@ -3270,6 +3472,10 @@ function dialNumber(num, e) {
     }
     var rosterPager = createPager({
       listId: "roster-list", emptyMsg: "مفيش مخدومين في الاختيار ده.", skel: 8, render: renderRoster,
+      empty: function (box) {
+        if (byId("roster-search").value.trim()) emptyState(box, "مفيش نتيجة للبحث ده", "جرّب جزء من الاسم، أو آخر 4 أرقام من التليفون");
+        else emptyNoStudents_(box);
+      },
       fetch: function (off, lim, ok, fail) {
         gs.withSuccessHandler(ok).withFailureHandler(fail).getRoster(
           document.getElementById("roster-stage-select").value,
@@ -3371,7 +3577,7 @@ function dialNumber(num, e) {
     }
 
     function loadBirthdays() {
-      document.getElementById("bday-list").textContent = "جاري تحميل أعياد الميلاد...";
+      skel(document.getElementById("bday-list"), 5);
       gs
         .withSuccessHandler(renderBirthdays)
         .withFailureHandler(function (err) {
@@ -3595,7 +3801,7 @@ function dialNumber(num, e) {
       var card = byId("student-att-card"), body = byId("student-att-body"), my = ++attSeq;
       if (!name) { card.style.display = "none"; body.innerHTML = ""; return; }
       card.style.display = "";
-      body.textContent = "جاري تحميل الحضور...";
+      skel(body, 3);
       gs.withSuccessHandler(function (res) {
         if (my !== attSeq) return;
         renderStudentAttendance_(res, body);
@@ -5569,7 +5775,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       // التعليم على كذا شهر ورا بعض: بنستنى لحظة قبل ما نحمّل عشان ما نعملش طلب مع كل علامة
       buildMonthChips_("month-select", selectedKeys && selectedKeys.length ? selectedKeys : first, function () {
         clearTimeout(monthReloadTimer);
-        byId("student-month-list").textContent = "جاري تحميل الحضور...";
+        skel(byId("student-month-list"), 5);
         monthReloadTimer = setTimeout(loadStudentMonth, 700);
       });
       buildMonthChips_("report-month", first, function () { byId("share-report").style.display = "none"; setReportMsg("", ""); });
@@ -5683,7 +5889,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       if (!box || !ME) return;
       var key = monthChoices ? monthsPicked_("month-select").join(",") : "";   // أول مرة: الشهر الحالي
       var seq = ++monthSeq;
-      box.textContent = "جاري تحميل الحضور...";
+      skel(box, 5);
       gs.withSuccessHandler(function (res) {
         if (seq !== monthSeq) return;   // المستخدم غيّر الاختيار قبل ما الرد يوصل
         if (!monthChoices) fillMonthChoices(res.months, res.monthKeys || [res.monthKey]);
@@ -5859,6 +6065,66 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       show();
     }
 
+    // ---------- كارت الملخص في الرئيسية: آخر جمعة اتسجل فيها حضور + أعياد ميلاد الأسبوع ----------
+    var dashOpenAbsent = false;   // "افتقد الغايبين" من الرئيسية: يفتح الشارت على آخر جمعة وتبويب الغايبين
+    function loadHomeSummary() {
+      var box = byId("home-sum");
+      if (!ME || isStaff(ME)) { box.style.display = "none"; return; }
+      var sum = null, bdays = null;
+      function draw() {
+        if (!sum) return;
+        var last = null;
+        for (var k = sum.weeks.length - 1; k >= 0; k--) { if (sum.weeks[k].total) { last = sum.weeks[k]; break; } }
+        if (!last) { box.style.display = "none"; return; }
+        var absent = last.total - last.present;
+        box.innerHTML = "";
+        var r1 = el("div", "hs-r");
+        r1.appendChild(el("small", "", "آخر جمعة · " + fridayLabel(last.iso, "") + (sum.label ? " · " + sum.label : "")));
+        r1.appendChild(el("span", "hs-pct", last.percentage + "%"));
+        box.appendChild(r1);
+        var big = el("div", "hs-big");
+        big.appendChild(el("b", "", String(last.present)));
+        big.appendChild(el("small", "", "حاضر من " + last.total + " · غاب " + absent));
+        box.appendChild(big);
+        var bar = el("div", "hs-bar"), fill = el("i", "");
+        fill.style.width = last.percentage + "%";
+        bar.appendChild(fill); box.appendChild(bar);
+        var act = el("div", "hs-act");
+        if (absent) {
+          var bA = el("button", "primary", "افتقد الغايبين (" + absent + ")");
+          bA.type = "button";
+          bA.addEventListener("click", function () {
+            dashOpenAbsent = true; dayNamesTab = "a";
+            dashState.stage = ""; dashState.cls = "";
+            var sb = document.querySelector('#panel-stats .subtab-btn[data-subtab="weekly-dash"]');
+            goToTab("stats");
+            if (sb && !sb.classList.contains("active")) sb.click();
+          });
+          act.appendChild(bA);
+        }
+        var bB = el("button", "secondary", "🎂 أعياد ميلاد الأسبوع" + (bdays === null ? "" : ": " + bdays));
+        bB.type = "button";
+        bB.addEventListener("click", function () {
+          goToTab("birthdays");
+          var r = weekRange_();
+          byId("bday-from").value = r[0]; byId("bday-to").value = r[1];
+          loadBirthdays();
+        });
+        act.appendChild(bB);
+        box.appendChild(act);
+        box.style.display = "";
+      }
+      gs.withSuccessHandler(function (d) { sum = d; draw(); }).withFailureHandler(function () {}).getStatsDashboard("", "");
+      var r = weekRange_();
+      gs.withSuccessHandler(function (list) { bdays = (list || []).length; draw(); }).withFailureHandler(function () {})
+        .getBirthdays("", "", "", r[0], r[1]);
+    }
+    function weekRange_() {
+      var t = new Date(), e = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 6);
+      function iso(d) { return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate(); }
+      return [iso(t), iso(e)];
+    }
+
     function selectDashWeek(i) {
       var d = dashData, w = d && d.weeks[i];
       if (!w) return;
@@ -5880,7 +6146,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       function fill(res) { renderDayNames_(body, pctPill, res, d, dayTitle); }
       var ck = d.kind + "|" + d.key + "|" + d.stage + "|" + w.month + "|" + w.col;
       if (dashNames[ck]) { fill(dashNames[ck]); } else {
-        body.textContent = "جاري تحميل الأسماء...";
+        skel(body, 4);
         var seq = dashSeq;
         gs.withSuccessHandler(function (res) {
           if (seq !== dashSeq) return;
@@ -5902,6 +6168,12 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       byId("dash-best").textContent = d.best ? d.best.percentage + "%" : "-";
       byId("dash-best-date").textContent = d.best ? fridayLabel(d.best.iso, "") : "";
       byId("dash-names").style.display = "none";
+      if (dashOpenAbsent) {
+        dashOpenAbsent = false;
+        for (var lw = d.weeks.length - 1; lw >= 0; lw--) {
+          if (d.weeks[lw].total) { (function (ix) { setTimeout(function () { selectDashWeek(ix); byId("dash-names").scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); })(lw); break; }
+        }
+      }
 
       var card = byId("dash-classes-card"), list = byId("dash-classes"), back = byId("dash-back-wrap");
       list.innerHTML = ""; back.innerHTML = "";
@@ -6642,7 +6914,8 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       var leader = isLeader(ME), staff = isStaff(ME);
       setShown("home-tile-servants", true, false);
       setShown("home-tile-newyear", admin, false);
-      setShown("home-tile-import", leader, false);      // استيراد كشف Excel: أمين المرحلة (ولأمين الخدمة كمان)
+      setShown("home-tile-import", false, false);       // الاستيراد اتنقل لصفحة قائمة المخدومين
+      setShown("roster-import-btn", leader, false);     // استيراد كشف Excel: أمين المرحلة (ولأمين الخدمة كمان)
       byId("imp-stage-wrap").style.display = admin ? "block" : "none";
       setShown("hub-tile-attendance", leader, false); // تسجيل حضور الخدام للأمناء بس
       setShown("add-servant-btn", leader, false);      // إضافة خادم للأمناء بس
@@ -6652,7 +6925,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
         var tile = document.querySelector('#panel-home .home-tile[data-tab="' + t + '"]');
         if (tile) tile.style.display = staff ? "none" : "";
       });
-      ["trophy-btn", "bell-btn", "requests-btn"].forEach(function (id) { byId(id).parentNode.style.display = staff ? "none" : ""; });
+      ["trophy-btn", "requests-btn"].forEach(function (id) { byId(id).parentNode.style.display = staff ? "none" : ""; });
       var sn = byId("staff-note");
       sn.style.display = staff ? "" : "none";
       sn.textContent = staff ? "دورك: " + ME.role + (ME.stage ? " · " + ME.stage : " · كل الخدمة") + ". من هنا تقدر تتابع الخدام وأعياد ميلادهم وحضورك، وبيانات المخدومين مش متاحة لدورك." : "";
@@ -6676,6 +6949,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
 
     function startApp() {
       applyRole();
+      setTimeout(loadHomeSummary, 300);
       renderOffq();
       setTimeout(syncOffq, 1500);   // حضور اتسجل من غير نت في فتحة قبل كده
       updateNavBadge();
