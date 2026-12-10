@@ -1916,7 +1916,7 @@
       <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>التطبيق</p>
       <button class="secondary" id="set-reload" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>تحديث التطبيق لآخر نسخة</button>
       <button class="secondary set-danger" id="set-logout" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>تسجيل الخروج</button>
-      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 10 ديسمبر 2026 (3) · شكل جديد + بحث بالرقم في الحضور</div>
+      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 10 ديسمبر 2026 (4) · ملخص الرئيسية بيظهر على طول</div>
     </div>
   </div>
 
@@ -6067,14 +6067,25 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
 
     // ---------- كارت الملخص في الرئيسية: آخر جمعة اتسجل فيها حضور + أعياد ميلاد الأسبوع ----------
     var dashOpenAbsent = false;   // "افتقد الغايبين" من الرئيسية: يفتح الشارت على آخر جمعة وتبويب الغايبين
+    // بيظهر على طول من آخر أرقام محفوظة على الموبايل، والأرقام الجديدة بتتحدّث في الخلفية
+    // (المفتاح بيبدأ بـ att_swr_ فبيتمسح مع تسجيل الخروج)
+    function homeSumKey_() { return "att_swr_" + (ME ? ME.username : "") + "|homeSum"; }
     function loadHomeSummary() {
       var box = byId("home-sum");
       if (!ME || isStaff(ME)) { box.style.display = "none"; return; }
-      var sum = null, bdays = null;
+      var cached = null;
+      try { cached = JSON.parse(localStorage.getItem(homeSumKey_()) || "null"); } catch (e) {}
+      var sum = cached ? { weeks: cached.last ? [cached.last] : [], label: cached.label } : null;
+      var bdays = cached && typeof cached.bdays === "number" ? cached.bdays : null;
+      var gotSum = false, gotB = false;
+      function save(last) {
+        try { localStorage.setItem(homeSumKey_(), JSON.stringify({ last: last, label: sum ? sum.label : "", bdays: bdays })); } catch (e) {}
+      }
       function draw() {
         if (!sum) return;
         var last = null;
         for (var k = sum.weeks.length - 1; k >= 0; k--) { if (sum.weeks[k].total) { last = sum.weeks[k]; break; } }
+        if (gotSum || gotB) save(last && { iso: last.iso, present: last.present, total: last.total, percentage: last.percentage });
         if (!last) { box.style.display = "none"; return; }
         var absent = last.total - last.present;
         box.innerHTML = "";
@@ -6114,9 +6125,15 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
         box.appendChild(act);
         box.style.display = "";
       }
-      gs.withSuccessHandler(function (d) { sum = d; draw(); }).withFailureHandler(function () {}).getStatsDashboard("", "");
+      if (sum) draw();   // المحفوظ فورًا
+      else {             // أول مرة خالص على الموبايل ده: هيكل الكارت لحد ما الأرقام توصل
+        box.innerHTML = '<div class="skel skel-line w45"></div><div class="skel skel-line w30" style="height:30px;margin:10px 0"></div><div class="skel skel-line w70"></div><span class="sr-only">جاري التحميل...</span>';
+        box.style.display = "";
+      }
+      gs.withSuccessHandler(function (d) { sum = d; gotSum = true; draw(); })
+        .withFailureHandler(function () { if (!sum) box.style.display = "none"; }).getStatsDashboard("", "");
       var r = weekRange_();
-      gs.withSuccessHandler(function (list) { bdays = (list || []).length; draw(); }).withFailureHandler(function () {})
+      gs.withSuccessHandler(function (list) { bdays = (list || []).length; gotB = true; draw(); }).withFailureHandler(function () {})
         .getBirthdays("", "", "", r[0], r[1]);
     }
     function weekRange_() {
@@ -6949,7 +6966,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
 
     function startApp() {
       applyRole();
-      setTimeout(loadHomeSummary, 300);
+      loadHomeSummary();   // من المحفوظ على طول، والأرقام بتتحدّث في الخلفية
       renderOffq();
       setTimeout(syncOffq, 1500);   // حضور اتسجل من غير نت في فتحة قبل كده
       updateNavBadge();
