@@ -623,6 +623,29 @@
       font-size: 12.5px;
     }
     .stat-empty { font-size: 12.5px; color: var(--text-dim); padding: 4px 2px; }
+    /* أسماء جمعة من الشارت: حاضرين / غايبين */
+    .dn-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .dn-top b { font-size: 17px; color: var(--gold-light); }
+    .dn-pct { font-weight: 900; font-size: 15px; padding: 4px 10px; border-radius: 12px; background: rgba(143,193,227,.16); color: #8fc1e3; }
+    .dn-big { display: flex; align-items: baseline; gap: 6px; }
+    .dn-big b { font-size: 28px; color: var(--text); }
+    .dn-big span { color: var(--text-dim); font-size: 13px; }
+    .dn-bar { height: 6px; border-radius: 4px; background: rgba(0,0,0,.25); overflow: hidden; margin: 8px 0 12px; }
+    .dn-bar i { display: block; height: 100%; background: linear-gradient(90deg, #d9a85c, #f0cb8f); border-radius: 4px; }
+    .dn-seg { display: flex; background: rgba(0,0,0,.25); border-radius: 12px; padding: 3px; margin-bottom: 6px; }
+    .dn-seg button { flex: 1; margin: 0; padding: 8px 0; border: 0; border-radius: 9px; background: transparent; color: var(--text-dim); font-size: 14px; font-weight: 700; box-shadow: none; }
+    .dn-seg button.on { background: var(--gold); color: #2b1d10; }
+    .dn-gh { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--gold-light); font-weight: 700; padding: 12px 2px 5px; border-bottom: 1px solid var(--border); }
+    .dn-gh span:last-child { color: var(--text-dim); font-weight: 400; white-space: nowrap; }
+    .dn-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 14.5px; }
+    .dn-row .dn-nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .dn-ic { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; }
+    .dn-ic.p { background: #8fd18f; color: #1e3a1e; }
+    .dn-ic.a { background: #ef9a9a; color: #4a1515; }
+    .dn-row button.dn-visit { width: auto; margin: 0; padding: 5px 11px; font-size: 12.5px; border-radius: 12px; flex-shrink: 0; }
+    .dn-none { font-size: 13px; color: var(--text-dim); padding: 8px 2px; }
+    .dn-tools { display: flex; gap: 8px; margin-top: 14px; }
+    .dn-tools button { flex: 1; margin: 0; font-size: 13.5px; }
 
     /* ---------- متابعة الخدام ---------- */
     .year-tag {
@@ -1035,6 +1058,11 @@
     }
     label.rx-chip input { width: 16px; height: 16px; margin: 0; accent-color: var(--gold); }
     label.rx-chip.on { border-color: var(--gold); background: rgba(217,168,92,0.14); }
+    label.rx-chip.rx-all { margin-bottom: 8px; font-weight: 700; }
+    .month-dots { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; flex-shrink: 1; min-width: 0; }
+    #student-month-list.month-many .month-dots { gap: 4px; row-gap: 6px; }
+    #student-month-list.month-many .dot { width: 20px; height: 20px; font-size: 11px; }
+    .month-dots .dot-sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 3px; }
     .rx-btns { display: flex; gap: 8px; margin-top: 12px; }
     .rx-btns button { flex: 1; margin: 0; }
     /* ملفي: الأرقام */
@@ -1345,10 +1373,16 @@
       <div class="rx-box" id="rx-box" style="display:none;">
         <div class="rx-scope" id="rx-scope"></div>
         <div class="rx-label">البيانات اللي هتظهر في القائمة</div>
+        <label class="rx-chip rx-all"><input type="checkbox" id="rx-all"> كل البيانات</label>
         <div class="rx-cols">
           <label class="rx-chip on"><input type="checkbox" checked disabled> الاسم</label>
           <label class="rx-chip"><input type="checkbox" id="rx-c-phone"> التليفون</label>
           <label class="rx-chip"><input type="checkbox" id="rx-c-address"> العنوان</label>
+          <label class="rx-chip"><input type="checkbox" id="rx-c-birth"> تاريخ الميلاد</label>
+          <label class="rx-chip"><input type="checkbox" id="rx-c-cls"> الفصل</label>
+          <label class="rx-chip"><input type="checkbox" id="rx-c-father"> أب الاعتراف</label>
+          <label class="rx-chip"><input type="checkbox" id="rx-c-visit"> تاريخ آخر افتقاد</label>
+          <label class="rx-chip"><input type="checkbox" id="rx-c-visitType"> نوع الافتقاد</label>
           <label class="rx-chip"><input type="checkbox" id="rx-c-att"> ملخص الحضور</label>
         </div>
         <div class="rx-btns">
@@ -1722,8 +1756,8 @@
         <button class="secondary" id="load-student-stats">عرض الإحصائيات</button>
         <div class="stats-result" id="student-stats-result"></div>
         <div class="divider"></div>
-        <label>الشهر</label>
-        <select id="month-select"><option value="">جاري تحميل الشهور...</option></select>
+        <label>الشهور <small style="color:var(--text-dim);font-weight:400;">(تقدر تعلّم على أكتر من شهر)</small></label>
+        <div class="rx-cols" id="month-select">جاري تحميل الشهور...</div>
         <label style="margin-top:8px;">الترتيب</label>
         <select id="month-sort">
           <option value="name">بالاسم</option>
@@ -1738,8 +1772,8 @@
       </div>
 
       <div class="subpanel" id="subpanel-monthly-report">
-        <label>اختار الشهر</label>
-        <select id="report-month"><option value="">جاري تحميل الشهور...</option></select>
+        <label>اختار الشهور <small style="color:var(--text-dim);font-weight:400;">(تقدر تعلّم على أكتر من شهر)</small></label>
+        <div class="rx-cols" id="report-month">جاري تحميل الشهور...</div>
         <button class="primary" id="download-report" style="margin-top:10px;">⬇️ تحميل التقرير (Excel)</button>
         <button class="secondary" id="share-report" type="button" style="display:none; margin-top:8px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>مشاركة الملف (واتساب / درايف)</button>
         <div class="msg" id="report-msg"></div>
@@ -1816,7 +1850,7 @@
       <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>التطبيق</p>
       <button class="secondary" id="set-reload" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>تحديث التطبيق لآخر نسخة</button>
       <button class="secondary set-danger" id="set-logout" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>تسجيل الخروج</button>
-      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 5 ديسمبر 2026 · فيها تسجيل الحضور من غير نت</div>
+      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 10 ديسمبر 2026 (2) · حاضرين وغايبين في الشارت</div>
     </div>
   </div>
 
@@ -4133,14 +4167,13 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
     function buildReportBlob_(rep) {
       var ST = XL_.ST, col = XL_.colName;
       var F = rep.fridays, nF = F.length, S = rep.students;
-      var monthNum = rep.monthKey.slice(5, 7).replace(/^0/, "");
       var fixed = 5; // م، الاسم، المرحلة، الفصل، التليفون
       var cPresent = fixed + nF, cAbsent = cPresent + 1, cPct = cPresent + 2;
       var cDate = cPct + 1, cType = cPct + 2, cComment = cPct + 3;
       var totalCols = cComment + 1;
 
       var head1 = ["م", "الاسم", "المرحلة", "الفصل", "رقم التليفون"]
-        .concat(F.map(function (f) { return "جمعة " + f.day + "/" + monthNum; }))
+        .concat(F.map(function (f) { return "جمعة " + f.day + "/" + Number(String(f.date).slice(5, 7)); }))
         .concat(["عدد الحضور", "عدد الغياب", "نسبة الحضور", "تاريخ آخر افتقاد", "نوع الافتقاد", "آخر تعليق"]);
       var rows = [];
       rows.push({ h: 30, cells: [{ v: "تقرير حضور المخدومين - " + rep.monthLabel + " - " + rep.scope, s: ST.title }] });
@@ -4223,7 +4256,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       setTimeout(function () { try { document.body.removeChild(a); } catch (e) {} URL.revokeObjectURL(url); }, 60000);
     }
     document.getElementById("download-report").addEventListener("click", function () {
-      var key = document.getElementById("report-month").value;
+      var key = monthChoices ? monthsPicked_("report-month").join(",") : "";
       var btn = this, shareBtn = document.getElementById("share-report");
       if (!key) { setReportMsg("اختار الشهر الأول", "err"); return; }
       btn.disabled = true; shareBtn.style.display = "none"; setReportMsg("جاري تجهيز التقرير...", "");
@@ -4257,24 +4290,50 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       if (st) return "هيتصدّر: " + st + " كلها (كل الفصول)";
       return "هيتصدّر: كل المراحل";
     }
-    function rxCols_() { return { phone: byId("rx-c-phone").checked, address: byId("rx-c-address").checked, att: byId("rx-c-att").checked }; }
+    // الأعمدة اللي ممكن تتصدّر (الاسم دايمًا موجود). x = شكل الخلية في Excel
+    function rxDate_(iso) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+      return m ? Number(m[3]) + "/" + Number(m[2]) + "/" + m[1] : String(iso || "");
+    }
+    var RX_FIELDS = [
+      { k: "phone", t: "التليفون", w: 16, x: "center", ltr: true },
+      { k: "address", t: "العنوان", w: 34, x: "text" },
+      { k: "birth", t: "تاريخ الميلاد", w: 14, date: true },
+      { k: "cls", t: "الفصل", w: 16, x: "center" },
+      { k: "father", t: "أب الاعتراف", w: 22, x: "text" },
+      { k: "visit", t: "آخر افتقاد", w: 14, date: true, from: "visitDate" },
+      { k: "visitType", t: "نوع الافتقاد", w: 13, x: "center" },
+      { k: "att", t: "الحضور (جمعة)", pdf: "الحضور", w: 15, x: "cRtl", val: function (r) { return rxAtt_(r); } }
+    ];
+    function rxVal_(f, r) { return f.val ? f.val(r) : String(r[f.from || f.k] || ""); }
+    function rxCols_() {
+      var c = {};
+      RX_FIELDS.forEach(function (f) { c[f.k] = byId("rx-c-" + f.k).checked; });
+      return c;
+    }
+    function rxActive_(cols) { return RX_FIELDS.filter(function (f) { return cols[f.k]; }); }
     function rxPaint_() {
+      byId("rx-all").checked = RX_FIELDS.every(function (f) { return byId("rx-c-" + f.k).checked; });
       document.querySelectorAll("#rx-box label.rx-chip").forEach(function (l) {
         var i = l.querySelector("input"); l.classList.toggle("on", !!(i && i.checked));
       });
     }
     function rxMsg_(t, cls) { var m = byId("rx-msg"); m.textContent = t || ""; m.className = "msg" + (cls ? " " + cls : ""); }
+    function rxSave_() { try { localStorage.setItem(RX_KEY, JSON.stringify(rxCols_())); } catch (e) {} }
     (function () {
-      var saved = { phone: true, address: false, att: true };
+      var saved = { phone: true, att: true };
       try { var x = JSON.parse(localStorage.getItem(RX_KEY) || "null"); if (x) saved = x; } catch (e) {}
-      byId("rx-c-phone").checked = !!saved.phone; byId("rx-c-address").checked = !!saved.address; byId("rx-c-att").checked = !!saved.att;
+      RX_FIELDS.forEach(function (f) { byId("rx-c-" + f.k).checked = !!saved[f.k]; });
       rxPaint_();
     })();
-    ["rx-c-phone", "rx-c-address", "rx-c-att"].forEach(function (id) {
-      byId(id).addEventListener("change", function () {
-        rxPaint_();
-        try { localStorage.setItem(RX_KEY, JSON.stringify(rxCols_())); } catch (e) {}
-      });
+    RX_FIELDS.forEach(function (f) {
+      byId("rx-c-" + f.k).addEventListener("change", function () { rxPaint_(); rxSave_(); });
+    });
+    // "كل البيانات": بتعلّم على كل الأعمدة، ولو اتشالت بترجع للأساسي (التليفون بس)
+    byId("rx-all").addEventListener("change", function () {
+      var on = this.checked;
+      RX_FIELDS.forEach(function (f) { byId("rx-c-" + f.k).checked = on || f.k === "phone"; });
+      rxPaint_(); rxSave_();
     });
     byId("rx-toggle").addEventListener("click", function () {
       var box = byId("rx-box"), open = box.style.display === "none";
@@ -4311,15 +4370,13 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       }).withFailureHandler(function (err) {
         byId("rx-pdf").disabled = byId("rx-xlsx").disabled = false;
         rxMsg_(cleanErr(err), "err");
-      }).getRosterExport(rxStage_(), rxClass_(), cols.att);
+      }).getRosterExport(rxStage_(), rxClass_(), cols.att, cols.visit || cols.visitType);
     }
 
     function buildRosterXlsx_(data, cols) {
       var ST = XL_.ST, groups = rxGroups_(data);
-      var head = ["م", "الاسم"], widths = [6, 34];
-      if (cols.phone) { head.push("التليفون"); widths.push(16); }
-      if (cols.address) { head.push("العنوان"); widths.push(36); }
-      if (cols.att) { head.push("الحضور (جمعة)"); widths.push(15); }
+      var act = rxActive_(cols), head = ["م", "الاسم"], widths = [6, 34];
+      act.forEach(function (f) { head.push(f.t); widths.push(f.w); });
       var n = head.length, last = XL_.colName(n - 1), rows = [], merges = [];
       function blankRow() { var c = []; for (var i = 0; i < n; i++) c.push(""); return c; }
       var t = blankRow(); t[0] = { v: data.title, s: ST.big };
@@ -4337,9 +4394,11 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
         }
         g.rows.forEach(function (r, i) {
           var c = [{ v: i + 1, s: ST.num }, { v: r.name, s: ST.text }];
-          if (cols.phone) c.push({ v: r.phone, s: ST.center });
-          if (cols.address) c.push({ v: r.address, s: ST.text });
-          if (cols.att) c.push({ v: rxAtt_(r), s: ST.cRtl });
+          act.forEach(function (f) {
+            var v = rxVal_(f, r);
+            if (f.date) c.push(/^\d{4}-\d{2}-\d{2}/.test(v) ? { v: excelDate_(v.slice(0, 10)), s: ST.date } : { v: v, s: ST.center });
+            else c.push({ v: v, s: ST[f.x] });
+          });
           rows.push({ h: 22, cells: c });
         });
       });
@@ -4352,27 +4411,33 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
     function rxEsc_(t) { return String(t === null || t === undefined ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function buildRosterHtml_(data, cols) {
       var groups = rxGroups_(data), e = rxEsc_;
-      var th = "<th>م</th><th>الاسم</th>" + (cols.phone ? "<th>التليفون</th>" : "") + (cols.address ? "<th>العنوان</th>" : "") + (cols.att ? "<th>الحضور</th>" : "");
-      var span = 2 + (cols.phone ? 1 : 0) + (cols.address ? 1 : 0) + (cols.att ? 1 : 0);
+      var act = rxActive_(cols);
+      var th = "<th>م</th><th>الاسم</th>" + act.map(function (f) { return "<th>" + e(f.pdf || f.t) + "</th>"; }).join("");
+      var span = 2 + act.length;
+      // أعمدة كتير: الصفحة بالعرض والخط أصغر شوية عشان الجدول يكفي
+      var wide = act.length > 3, fs = act.length > 6 ? 11 : (act.length > 4 ? 12 : 14);
       var body = "";
       groups.forEach(function (g) {
         if (g.label) body += '<tr class="grp"><td colspan="' + span + '">' + e(g.label) + ' <small>(' + g.rows.length + ')</small></td></tr>';
         g.rows.forEach(function (r, i) {
           body += '<tr><td class="n">' + (i + 1) + "</td><td>" + e(r.name) + "</td>" +
-            (cols.phone ? '<td class="c"><span dir="ltr">' + e(r.phone) + "</span></td>" : "") +
-            (cols.address ? "<td>" + e(r.address) + "</td>" : "") +
-            (cols.att ? '<td class="c">' + e(rxAtt_(r)) + "</td>" : "") + "</tr>";
+            act.map(function (f) {
+              var v = rxVal_(f, r);
+              if (f.date) return '<td class="c"><span dir="ltr">' + e(rxDate_(v)) + "</span></td>";
+              if (f.ltr) return '<td class="c"><span dir="ltr">' + e(v) + "</span></td>";
+              return (f.x === "text" ? "<td>" : '<td class="c">') + e(v) + "</td>";
+            }).join("") + "</tr>";
         });
       });
       var today = new Date(), dstr = today.getDate() + "/" + (today.getMonth() + 1) + "/" + today.getFullYear();
       return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + e(rxFileName_(data, "pdf").replace(/\.pdf$/, "")) + '</title>' +
         '<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">' +
-        "<style>@page{size:A4;margin:12mm 11mm}*{box-sizing:border-box}" +
+        "<style>@page{size:A4" + (wide ? " landscape" : "") + ";margin:12mm 11mm}*{box-sizing:border-box}" +
         "body{margin:0;font-family:'Tajawal',Tahoma,Arial,sans-serif;color:#2b1d10;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
         ".hd{text-align:center;border-bottom:3px solid #b8863f;padding:0 0 8px;margin-bottom:12px}" +
         ".hd h1{font-size:48px;font-weight:900;margin:0;color:#4a3620;line-height:1.15}" +
         ".hd .sub{font-size:15px;color:#7a6650;margin-top:6px}" +
-        "table{width:100%;border-collapse:collapse;font-size:14px}" +
+        "table{width:100%;border-collapse:collapse;font-size:" + fs + "px}" +
         "thead th{background:#4a3620;color:#fff;padding:7px 6px;border:1px solid #4a3620;font-weight:700}" +
         "td{border:1px solid #d3c4ab;padding:6px 7px}td.n{text-align:center;width:36px;color:#7a6650}td.c{text-align:center;white-space:nowrap}" +
         "tbody tr:nth-child(even) td{background:#faf5ec}tr{page-break-inside:avoid}" +
@@ -5456,17 +5521,58 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
     // ---------- حضور كل المخدومين في جمع الشهر (أخضر حاضر / أحمر غايب / بدون لون لسه) ----------
     // الشهور بتتجاب مرة واحدة وبتتحط في قايمة إحصائيات المخدوم وقايمة التقرير الشهري
     var monthChoices = null, monthData = null;
-    function fillMonthChoices(months, selectedKey) {
-      monthChoices = months || [];
-      ["month-select", "report-month"].forEach(function (id) {
-        var sel = byId(id);
-        sel.innerHTML = "";
-        monthChoices.forEach(function (m) {
-          var o = document.createElement("option"); o.value = m.key; o.textContent = m.label; sel.appendChild(o);
-        });
-        if (!monthChoices.length) sel.innerHTML = '<option value="">مفيش شهور متاحة</option>';
+    // الشهور بتظهر كاختيارات (تقدر تعلّم على أكتر من شهر) + "كل الشهور"
+    function monthsPicked_(id) {
+      return Array.prototype.slice.call(byId(id).querySelectorAll("input[data-key]:checked"))
+        .map(function (i) { return i.getAttribute("data-key"); });
+    }
+    function buildMonthChips_(id, selected, onChange) {
+      var box = byId(id);
+      box.innerHTML = "";
+      if (!monthChoices.length) { box.textContent = "مفيش شهور متاحة"; return; }
+      function chip(label, key) {
+        var l = document.createElement("label"), i = document.createElement("input");
+        l.className = "rx-chip"; i.type = "checkbox";
+        if (key) i.setAttribute("data-key", key);
+        l.appendChild(i); l.appendChild(document.createTextNode(" " + label));
+        box.appendChild(l);
+        return i;
+      }
+      var all = monthChoices.length > 1 ? chip("كل الشهور", "") : null;
+      var items = monthChoices.map(function (m) {
+        var i = chip(m.label, m.key);
+        i.checked = selected.indexOf(m.key) !== -1;
+        return i;
       });
-      if (selectedKey) byId("month-select").value = selectedKey;
+      if (!items.some(function (x) { return x.checked; })) items[0].checked = true;
+      function paint() {
+        if (all) all.checked = items.every(function (x) { return x.checked; });
+        box.querySelectorAll("label.rx-chip").forEach(function (l) { l.classList.toggle("on", l.querySelector("input").checked); });
+      }
+      items.forEach(function (i) {
+        i.addEventListener("change", function () {
+          if (!items.some(function (x) { return x.checked; })) { i.checked = true; toast("لازم تختار شهر واحد على الأقل"); }
+          paint(); if (onChange) onChange();
+        });
+      });
+      if (all) all.addEventListener("change", function () {
+        var on = all.checked;
+        items.forEach(function (x, j) { x.checked = on || j === 0; });   // شيل "كل الشهور" = يفضل أحدث شهر بس
+        paint(); if (onChange) onChange();
+      });
+      paint();
+    }
+    var monthReloadTimer = null;
+    function fillMonthChoices(months, selectedKeys) {
+      monthChoices = months || [];
+      var first = monthChoices.length ? [monthChoices[0].key] : [];
+      // التعليم على كذا شهر ورا بعض: بنستنى لحظة قبل ما نحمّل عشان ما نعملش طلب مع كل علامة
+      buildMonthChips_("month-select", selectedKeys && selectedKeys.length ? selectedKeys : first, function () {
+        clearTimeout(monthReloadTimer);
+        byId("student-month-list").textContent = "جاري تحميل الحضور...";
+        monthReloadTimer = setTimeout(loadStudentMonth, 700);
+      });
+      buildMonthChips_("report-month", first, function () { byId("share-report").style.display = "none"; setReportMsg("", ""); });
     }
     // قايمة الشهور بتيجي مع أول تحميل لحضور الشهر. ده احتياطي لو تاب التقرير اتفتح قبلها
     function loadMonthChoices(cb) {
@@ -5524,7 +5630,19 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
         legend.appendChild(item);
       });
       box.appendChild(legend);
-      box.appendChild(el("div", "month-legend", "الجمع: " + res.fridays.map(function (f) { return f.day; }).join(" ، ")));
+      var multi = (res.monthKeys || []).length > 1;
+      box.classList.toggle("month-many", multi);
+      if (multi) {   // أكتر من شهر: الجمع متقسمة بالشهر
+        var byM = [];
+        res.fridays.forEach(function (f) {
+          var g = byM[byM.length - 1];
+          if (!g || g.m !== f.month) byM.push(g = { m: f.month, d: [] });
+          g.d.push(f.day);
+        });
+        box.appendChild(el("div", "month-legend", "الجمع: " + byM.map(function (g) { return g.m + " " + g.d.join("، "); }).join("  ·  ")));
+      } else {
+        box.appendChild(el("div", "month-legend", "الجمع: " + res.fridays.map(function (f) { return f.day; }).join(" ، ")));
+      }
 
       var cf = byId("month-class").value;
       var list = res.students.filter(function (s) { return !cf || (s.stage + "|" + s.cls) === cf; });
@@ -5548,8 +5666,10 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
         });
         var dots = el("div", "month-dots");
         s.marks.forEach(function (m, i) {
-        var d = el("span", "dot dot-" + m, m === "p" ? "✓" : (m === "a" ? "✕" : ""));
-          d.title = res.fridays[i].day + " " + res.monthName;
+          var fr = res.fridays[i];
+          if (multi && i > 0 && fr.month !== res.fridays[i - 1].month) dots.appendChild(el("span", "dot-sep"));
+          var d = el("span", "dot dot-" + m, m === "p" ? "✓" : (m === "a" ? "✕" : ""));
+          d.title = fr.day + " " + (fr.month || res.monthName);
           dots.appendChild(d);
         });
         row.appendChild(left);
@@ -5561,18 +5681,21 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
     function loadStudentMonth() {
       var box = byId("student-month-list");
       if (!box || !ME) return;
-      var key = monthChoices ? byId("month-select").value : "";   // أول مرة: الشهر الحالي
+      var key = monthChoices ? monthsPicked_("month-select").join(",") : "";   // أول مرة: الشهر الحالي
+      var seq = ++monthSeq;
       box.textContent = "جاري تحميل الحضور...";
       gs.withSuccessHandler(function (res) {
-        if (!monthChoices) fillMonthChoices(res.months, res.monthKey);
+        if (seq !== monthSeq) return;   // المستخدم غيّر الاختيار قبل ما الرد يوصل
+        if (!monthChoices) fillMonthChoices(res.months, res.monthKeys || [res.monthKey]);
         monthData = res;
         fillMonthClassFilter();
         renderStudentMonth();
       }).withFailureHandler(function (err) {
+        if (seq !== monthSeq) return;
         box.textContent = "خطأ: " + err.message;
       }).getStudentsMonthAttendance(key);
     }
-    byId("month-select").addEventListener("change", loadStudentMonth);
+    var monthSeq = 0;
     byId("month-sort").addEventListener("change", renderStudentMonth);   // الترتيب من غير نداء للسيرفر
     byId("month-class").addEventListener("change", renderStudentMonth);
     tabHooks["stats"] = function () {
@@ -5641,6 +5764,101 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       if (dashSel < 0) box.scrollLeft = box.scrollWidth;   // أحدث جمعة ظاهرة
     }
 
+    // ---------- أسماء جمعة من الشارت: ملخص + حاضرين/غايبين بالفصل + افتقاد + نسخ/واتساب ----------
+    var dayNamesTab = "p";   // آخر تبويب اختاره المستخدم بيفضل محفوظ بين الجمع
+    function dnClassTitle_(label, kind) {
+      if (kind === "service" || !label || label === "-") return label === "-" ? "من غير فصل" : label;
+      return /^فصل\s/.test(label) ? label : "فصل " + label;
+    }
+    function dnListText_(res, d, dayTitle, tab) {
+      var word = tab === "a" ? "غياب" : "حضور", n = tab === "a" ? res.total - res.present : res.present;
+      var lines = [word + " " + dayTitle + (d.label ? " - " + d.label : "") + " (" + n + " من " + res.total + ")"];
+      res.groups.forEach(function (g) {
+        var list = tab === "a" ? (g.absent || []) : g.names;
+        if (!list.length) return;
+        lines.push("", dnClassTitle_(g.label, d.kind) + ":");
+        list.forEach(function (nm, i) { lines.push((i + 1) + "- " + nm); });
+      });
+      return lines.join("\n");
+    }
+    function dnCopy_(text) {
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-1000px;opacity:0;";
+        document.body.appendChild(ta); ta.select();
+        var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+        toast(ok ? "اتنسخت الأسماء ✓" : "تعذر النسخ");
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast("اتنسخت الأسماء ✓"); }, fallback);
+      } else fallback();
+    }
+    function renderDayNames_(body, pctPill, res, d, dayTitle) {
+      body.innerHTML = "";
+      var pct = res.total ? Math.round(res.present / res.total * 100) : 0, absentN = res.total - res.present;
+      pctPill.textContent = pct + "%";
+      var big = el("div", "dn-big");
+      big.appendChild(el("b", "", String(res.present)));
+      big.appendChild(el("span", "", "حاضر من " + res.total + " · غاب " + absentN));
+      body.appendChild(big);
+      var bar = el("div", "dn-bar"), fillBar = el("i", "");
+      fillBar.style.width = pct + "%";
+      bar.appendChild(fillBar); body.appendChild(bar);
+      if (!res.total) { body.appendChild(el("div", "dn-none", "مفيش مخدومين في النطاق ده.")); return; }
+
+      var seg = el("div", "dn-seg");
+      var bP = el("button", "", "حاضرين (" + res.present + ")"), bA = el("button", "", "غايبين (" + absentN + ")");
+      bP.type = bA.type = "button";
+      seg.appendChild(bP); seg.appendChild(bA); body.appendChild(seg);
+      var list = el("div", ""); body.appendChild(list);
+      var tools = el("div", "dn-tools");
+      var bCopy = el("button", "secondary", "نسخ الأسماء"), bWa = el("button", "secondary", "مشاركة واتساب");
+      bCopy.type = bWa.type = "button";
+      tools.appendChild(bCopy); tools.appendChild(bWa); body.appendChild(tools);
+
+      function show() {
+        var tab = dayNamesTab;
+        bP.classList.toggle("on", tab === "p"); bA.classList.toggle("on", tab === "a");
+        list.innerHTML = "";
+        var any = false;
+        res.groups.forEach(function (g) {
+          var names = tab === "a" ? (g.absent || []) : g.names;
+          if (!names.length) return;
+          any = true;
+          var gh = el("div", "dn-gh");
+          gh.appendChild(el("span", "", dnClassTitle_(g.label, d.kind)));
+          var gt = g.names.length + (g.absent || []).length;
+          gh.appendChild(el("span", "", tab === "a" ? names.length + " غايب من " + gt : names.length + " من " + gt + " · " + Math.round(names.length / gt * 100) + "%"));
+          list.appendChild(gh);
+          names.forEach(function (nm) {
+            var row = el("div", "dn-row");
+            row.appendChild(el("span", "dn-ic " + tab, tab === "a" ? "✕" : "✓"));
+            row.appendChild(el("span", "dn-nm", nm));
+            if (tab === "a") {
+              var v = el("button", "secondary dn-visit", "افتقاد");
+              v.type = "button";
+              v.addEventListener("click", function () {   // بيفتح بيانات المخدوم (تسجيل افتقاد / تعليق)
+                goToTab("student");
+                searchAndLoadStudent(nm, d.kind === "service" ? (g.label.split(" · ")[0] || "") : (d.stage || ""));
+              });
+              row.appendChild(v);
+            }
+            list.appendChild(row);
+          });
+        });
+        if (!any) list.appendChild(el("div", "dn-none", tab === "a" ? "مفيش غياب في الجمعة دي 🎉" : "محدش اتسجل حاضر في الجمعة دي."));
+        bCopy.disabled = bWa.disabled = !any;
+      }
+      bP.addEventListener("click", function () { dayNamesTab = "p"; show(); });
+      bA.addEventListener("click", function () { dayNamesTab = "a"; show(); });
+      bCopy.addEventListener("click", function () { dnCopy_(dnListText_(res, d, dayTitle, dayNamesTab)); });
+      bWa.addEventListener("click", function () {
+        window.open("https://wa.me/?text=" + encodeURIComponent(dnListText_(res, d, dayTitle, dayNamesTab)), "_blank");
+      });
+      show();
+    }
+
     function selectDashWeek(i) {
       var d = dashData, w = d && d.weeks[i];
       if (!w) return;
@@ -5651,20 +5869,15 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       var box = byId("dash-names");
       box.style.display = "";
       box.innerHTML = "";
-      box.appendChild(el("div", "dash-head")).appendChild(el("b", "", "جمعة " + fridayLabel(w.iso, "")));
+      var dayTitle = "جمعة " + fridayLabel(w.iso, "");
+      var head = el("div", "dn-top");
+      head.appendChild(el("b", "", dayTitle));
+      var pctPill = el("span", "dn-pct", "");
+      head.appendChild(pctPill);
+      box.appendChild(head);
       var body = el("div", "");
       box.appendChild(body);
-      function fill(res) {
-        body.innerHTML = "";
-        body.appendChild(el("div", "stat-empty", "حضر " + res.present + " من " + res.total + " · " + (res.total ? Math.round(res.present / res.total * 100) : 0) + "%"));
-        if (!res.groups.length) { body.appendChild(el("div", "stat-empty", "محدش اتسجل حاضر في اليوم ده.")); return; }
-        res.groups.forEach(function (g) {
-          body.appendChild(el("div", "stat-group-title", g.label + " (" + g.names.length + ")"));
-          var chips = el("div", "stat-chips");
-          g.names.forEach(function (nm) { chips.appendChild(el("span", "stat-chip", nm)); });
-          body.appendChild(chips);
-        });
-      }
+      function fill(res) { renderDayNames_(body, pctPill, res, d, dayTitle); }
       var ck = d.kind + "|" + d.key + "|" + d.stage + "|" + w.month + "|" + w.col;
       if (dashNames[ck]) { fill(dashNames[ck]); } else {
         body.textContent = "جاري تحميل الأسماء...";
