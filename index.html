@@ -1916,7 +1916,7 @@
       <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>التطبيق</p>
       <button class="secondary" id="set-reload" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>تحديث التطبيق لآخر نسخة</button>
       <button class="secondary set-danger" id="set-logout" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>تسجيل الخروج</button>
-      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 10 ديسمبر 2026 (4) · ملخص الرئيسية بيظهر على طول</div>
+      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 11 ديسمبر 2026 (2) · فصل جديد عند تغيير الدور</div>
     </div>
   </div>
 
@@ -2065,7 +2065,10 @@
           if (timer) clearTimeout(timer);
           var data;
           try { data = JSON.parse(txt); } catch (e) { throw new Error("رد غير متوقع من السيرفر. اتأكد إن الـ Deployment مفتوح لـ Anyone"); }
-          if (data && data.ok) { if (ok) ok(data.data); }
+          if (data && data.ok) {
+            // لو حصل خطأ في الكود اللي بيعرض النتيجة، ما يتحسبش "نت بطيء" (السيرفر ردّ فعلاً والعملية اتعملت)
+            if (ok) { try { ok(data.data); } catch (uiErr) { console.error(uiErr); if (typeof toast === "function") toast("العملية اتعملت، بس حصل خطأ في عرض النتيجة. افتح الصفحة تاني"); } }
+          }
           else if (fail) fail(new Error((data && data.error) || "حصل خطأ"));
         })
         .catch(function (e) {
@@ -2076,8 +2079,9 @@
           } else if (e && e.name === "AbortError") {
             err = new Error("الاتصال بطيء دلوقتي. جرّب تاني بعد لحظات"); err.transient = true;
           } else {
-            // النت شغال بس الطلب ما وصلش للسيرفر: غالباً رابط config.js غلط، أو الـ Deployment مش Anyone، أو مفيش New version
-            err = new Error("الاتصال بطيء دلوقتي. جرّب تاني بعد لحظات"); err.transient = true;
+            // النت شغال بس الطلب ما رجعش برد سليم: يا إما النت فصل لحظة، يا إما السيرفر وقع وجوجل رجّع صفحة خطأ بدل الرد
+            // (ودي بتبان في Apps Script ← Executions). الرسالة بتقول ده عشان ما نفضلش فاكرينها بطء نت
+            err = new Error("السيرفر ما ردّش بشكل سليم. جرّب تاني، ولو اتكررت يبقى فيه خطأ على السيرفر"); err.transient = true;
           }
           if (fail) fail(err);
         });
@@ -2912,7 +2916,7 @@ function dialNumber(num, e) {
     // أمين الخدمة: أي خادم (مش أمين خدمة) لأي دور. أمين المرحلة: خدام مرحلته بين خادم فصل / إداري / مالية
     var STAGES_LIST = ["أولى ثانوي", "ثانية ثانوي", "ثالثة ثانوي"];
     function managedRoles() {
-      if (ME.role === ROLE_ADMIN) return [ROLE_CLASS, ROLE_STAGE, ROLE_OFFICE, ROLE_FINANCE];
+      if (ME.role === ROLE_ADMIN) return [ROLE_CLASS, ROLE_STAGE, ROLE_ADMIN, ROLE_OFFICE, ROLE_FINANCE];
       if (ME.role === ROLE_STAGE) return [ROLE_CLASS, ROLE_OFFICE, ROLE_FINANCE];
       return [];
     }
@@ -2922,7 +2926,8 @@ function dialNumber(num, e) {
       if (ME.role === ROLE_STAGE) return managedRoles().indexOf(s.role) !== -1 && (s.stage || "") === (ME.stage || "");
       return false;
     }
-    function canEditServant(s) { return canManageServant(s) && s.role !== ROLE_ADMIN; }
+    // أمين خدمة تاني: أمين الخدمة بس يقدر يغيّر دوره
+    function canEditServant(s) { return canManageServant(s) && (s.role !== ROLE_ADMIN || ME.role === ROLE_ADMIN); }
 
     function addRoleEditor(s, details, subEl, valSpans) {
       if (!canEditServant(s)) return;
@@ -2944,6 +2949,18 @@ function dialNumber(num, e) {
       }
       var clsSpan = put("الفصل", clsSel);
       var clsRow = clsSpan ? clsSpan.parentNode : null;
+      // فصل جديد مش في القايمة: خانة يكتب فيها اسمه
+      var NEW_CLS = "__new__";
+      var newCls = document.createElement("input");
+      newCls.type = "text"; newCls.placeholder = "اسم الفصل"; newCls.maxLength = 60;
+      newCls.style.cssText = "display:none; margin-top:6px;";
+      if (clsSpan) clsSpan.appendChild(newCls);
+      function syncNewCls() {
+        var on = clsSel.value === NEW_CLS;
+        newCls.style.display = on ? "" : "none";
+        if (on) setTimeout(function () { newCls.focus(); }, 30);
+      }
+      clsSel.addEventListener("change", syncNewCls);
 
       // فصول المرحلة المتاحة (اختيار من القايمة، مش كتابة)
       function loadClasses(stage) {
@@ -2957,7 +2974,9 @@ function dialNumber(num, e) {
           clsSel.innerHTML = ""; clsSel.disabled = false;
           opt(clsSel, "", items.length ? "اختار الفصل" : "مفيش فصول في المرحلة دي لسه");
           items.forEach(function (c) { opt(clsSel, c, c); });
+          opt(clsSel, NEW_CLS, "＋ فصل تاني (اكتب اسمه)");   // فصل لسه مفيهوش مخدومين
           clsSel.value = items.indexOf(cur) !== -1 ? cur : "";
+          syncNewCls();
         }).withFailureHandler(function () {
           clsSel.innerHTML = ""; clsSel.disabled = false;
           opt(clsSel, "", "تعذّر تحميل الفصول");
@@ -2968,7 +2987,8 @@ function dialNumber(num, e) {
       function sync() {
         var r = roleSel.value, staff = r === ROLE_OFFICE || r === ROLE_FINANCE;
         if (clsRow) clsRow.style.display = r === ROLE_CLASS ? "" : "none";
-        if (stageRow) {
+        if (stageRow) stageRow.style.display = r === ROLE_ADMIN ? "none" : "";   // أمين الخدمة على الخدمة كلها
+        if (stageRow && r !== ROLE_ADMIN) {
           // "كل الخدمة" متاحة للإداري والمالية بس
           stageSel.options[0].disabled = !staff;
           if (!staff && !stageSel.value) stageSel.value = STAGES_LIST[0];
@@ -2986,15 +3006,18 @@ function dialNumber(num, e) {
 
       save.addEventListener("click", function () {
         var role = roleSel.value;
-        var stage = curStage();
-        var cls = role === ROLE_CLASS ? clsSel.value : "";
+        var stage = role === ROLE_ADMIN ? "" : curStage();
+        var cls = role === ROLE_CLASS ? (clsSel.value === NEW_CLS ? newCls.value.trim().replace(/\s+/g, " ") : clsSel.value) : "";
         var staff = role === ROLE_OFFICE || role === ROLE_FINANCE;
-        if (!stage && !staff) { msg.textContent = "اختار المرحلة"; msg.className = "msg err"; return; }
+        if (!stage && !staff && role !== ROLE_ADMIN) { msg.textContent = "اختار المرحلة"; msg.className = "msg err"; return; }
         if (role === ROLE_CLASS && !cls) { msg.textContent = "اختار الفصل"; msg.className = "msg err"; return; }
         var desc = role + " · " + (stage || "كل الخدمة") + (role === ROLE_CLASS ? " · " + cls : "");
-        var warn = staff ? "\n(الإداري والمالية مش بيشوفوا أي بيانات للمخدومين)" : "";
+        var warn = staff ? "\n(الإداري والمالية مش بيشوفوا أي بيانات للمخدومين)"
+          : role === ROLE_ADMIN ? "\n(أمين الخدمة بيشوف الخدمة كلها ويقدر يغيّر أدوار كل الخدام)" : "";
         if (!window.confirm("هتغيّر \"" + s.name + "\" إلى: " + desc + "؟ الصلاحيات هتتغير فوراً." + warn)) return;
         save.disabled = true; msg.textContent = "جاري الحفظ..."; msg.className = "msg";
+        var tries = 0;
+        (function send() {
         gs.withSuccessHandler(function () {
           save.disabled = false;
           s.role = role; s.stage = stage; s.cls = cls;
@@ -3002,8 +3025,11 @@ function dialNumber(num, e) {
           subEl.textContent = [s.roleLabel, s.stage].filter(Boolean).join(" · ");
           msg.textContent = ""; toast("تم تغيير الدور");
         }).withFailureHandler(function (err) {
+          // مشكلة اتصال: بنعيد مرة كمان لوحدنا (نفس القيم، فلو الأولى وصلت مفيش ضرر)
+          if (err && err.transient && tries++ < 1) { msg.textContent = "بنحاول تاني..."; setTimeout(send, 1500); return; }
           save.disabled = false; msg.textContent = cleanErr(err); msg.className = "msg err";
         }).updateUserRole(s.username, role, stage, cls);
+        })();
       });
     }
 
@@ -3413,10 +3439,10 @@ function dialNumber(num, e) {
         if (st.sent && st.sent.parentNode) st.sent.parentNode.removeChild(st.sent);
         st.sent = null;
       }
-      function retryBlock(first) {
+      function retryBlock(first, err) {
         var d = document.createElement("div");
         d.className = "pager-retry";
-        d.textContent = "الاتصال بطيء دلوقتي";
+        d.textContent = !err || err.offline || err.transient ? ((err && err.message) || "الاتصال بطيء دلوقتي") : "خطأ: " + cleanErr(err);
         var b = document.createElement("button");
         b.type = "button"; b.className = "secondary"; b.textContent = "إعادة المحاولة";
         b.addEventListener("click", function () { if (first) api.reload(); else { d.remove(); fetchPage(false); } });
@@ -3456,12 +3482,12 @@ function dialNumber(num, e) {
           st.offset += items.length;
           st.hasMore = !!pg.hasMore && items.length > 0;
           showMore();
-        }, function () {
+        }, function (err) {
           if (seq !== st.seq) return;
           st.loading = false;
           clearSent();
           if (first) { box().innerHTML = ""; }
-          box().appendChild(retryBlock(first));
+          box().appendChild(retryBlock(first, err));
         });
       }
       var api = {
@@ -3669,6 +3695,7 @@ function dialNumber(num, e) {
           // الملحوظة المهمة (أسماء مش موجودة في شيت الحضور) بتفضل مكتوبة تحت
           msg.textContent = res.notFound.length ? ("ملحوظة: " + res.notFound.length + " مش موجودين في شيت الحضور: " + res.notFound.slice(0, 5).join("، ")) : "";
           msg.className = res.notFound.length ? "msg err" : "msg";
+          if (res.fixed) { msg.textContent = (msg.textContent ? msg.textContent + " · " : "") + "اتصلح الشيت لوحده: " + res.fixed; }
           loadStudentsList(); // تحديث القائمة: كل اللي اتسجل النهاردة يفضل متعلّم عليه
         } else {
           msg.textContent = res.message;
