@@ -735,7 +735,8 @@
     .sa-counts b { color: var(--text); }
     .sa-bar { margin: 2px 2px 10px; }
     .sa-day.sa-edit { flex-direction: column; align-items: stretch; gap: 6px; padding: 9px 10px; }
-    .sa-day.sa-edit select { margin: 0; }
+    .sa-day.sa-edit select, .sa-day.sa-edit input { margin: 0; }
+    .sa-day.sa-edit > span:last-child { display: flex; flex-direction: column; gap: 6px; }
     .sa-details { display: none; padding: 0 4px 12px; }
     .sa-details.open { display: block; }
     .sa-day {
@@ -1916,7 +1917,7 @@
       <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>التطبيق</p>
       <button class="secondary" id="set-reload" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>تحديث التطبيق لآخر نسخة</button>
       <button class="secondary set-danger" id="set-logout" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>تسجيل الخروج</button>
-      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 11 ديسمبر 2026 (2) · فصل جديد عند تغيير الدور</div>
+      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 12 ديسمبر 2026 · تعديل بيانات كل الخدام</div>
     </div>
   </div>
 
@@ -2006,7 +2007,7 @@
     function loadMe() { try { var u = JSON.parse(localStorage.getItem("att_me") || "null"); return (u && u.role && u.name) ? u : null; } catch (e) { return null; } }
 
     // بوابة موحّدة: كل نداء للسيرفر بيروح لدالة api مع توكن الجلسة
-    var API_METHODS = ["getClasses", "getStudentsByFilter", "getAttendancePhones", "getRoster", "getBirthdays", "submitAttendance", "searchStudents",
+    var API_METHODS = ["getClasses", "getStudentsByFilter", "getAttendancePhones", "updateServantInfo", "getRoster", "getBirthdays", "submitAttendance", "searchStudents",
       "addOrUpdateStudent", "getStudentStats", "getStudentAttendanceCard", "getStudentsMonthAttendance", "getStatsDashboard",
       "getAbsenceAlerts", "getTopPerformer",
       "confirmTransferRequest", "confirmMoveStudent", "getPendingTransferRequests", "respondTransferRequest", "deleteStudent", "getServants",
@@ -2064,7 +2065,13 @@
         .then(function (txt) {
           if (timer) clearTimeout(timer);
           var data;
-          try { data = JSON.parse(txt); } catch (e) { throw new Error("رد غير متوقع من السيرفر. اتأكد إن الـ Deployment مفتوح لـ Anyone"); }
+          try { data = JSON.parse(txt); } catch (e) {
+            // جوجل رجّع صفحة خطأ بدل الرد: بنطلّع منها السطر المهم عشان يبان سبب المشكلة الحقيقي
+            var plain = String(txt || "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ").trim();
+            var be = new Error("السيرفر رجّع خطأ: " + (plain ? plain.slice(0, 220) : "رد فاضي") + " — ابعت الرسالة دي للي عامل التطبيق");
+            be.badReply = true;
+            throw be;
+          }
           if (data && data.ok) {
             // لو حصل خطأ في الكود اللي بيعرض النتيجة، ما يتحسبش "نت بطيء" (السيرفر ردّ فعلاً والعملية اتعملت)
             if (ok) { try { ok(data.data); } catch (uiErr) { console.error(uiErr); if (typeof toast === "function") toast("العملية اتعملت، بس حصل خطأ في عرض النتيجة. افتح الصفحة تاني"); } }
@@ -2074,7 +2081,9 @@
         .catch(function (e) {
           if (timer) clearTimeout(timer);
           var err;
-          if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          if (e && e.badReply) {
+            err = e;                                                  // صفحة خطأ من جوجل: نسيب نصها زي ما هو
+          } else if (typeof navigator !== "undefined" && navigator.onLine === false) {
             err = new Error(OFFLINE_MSG); err.offline = true;       // الجهاز فعلاً مقطوع عن النت
           } else if (e && e.name === "AbortError") {
             err = new Error("الاتصال بطيء دلوقتي. جرّب تاني بعد لحظات"); err.transient = true;
@@ -2920,20 +2929,39 @@ function dialNumber(num, e) {
       if (ME.role === ROLE_STAGE) return [ROLE_CLASS, ROLE_OFFICE, ROLE_FINANCE];
       return [];
     }
+    // تعديل بيانات الخادم ودوره: له حساب على التطبيق أو من غير حساب (اتضاف من الشيت أو من "إضافة خادم")
     function canManageServant(s) {
-      if (!ME || !s.hasAccount || s.username === ME.username) return false;
+      if (!ME || s.username === ME.username) return false;
       if (ME.role === ROLE_ADMIN) return true;
-      if (ME.role === ROLE_STAGE) return managedRoles().indexOf(s.role) !== -1 && (s.stage || "") === (ME.stage || "");
+      if (ME.role === ROLE_STAGE) {
+        if ((s.stage || "") !== (ME.stage || "")) return false;
+        return !s.hasAccount || !s.role || managedRoles().indexOf(s.role) !== -1;
+      }
       return false;
     }
     // أمين خدمة تاني: أمين الخدمة بس يقدر يغيّر دوره
     function canEditServant(s) { return canManageServant(s) && (s.role !== ROLE_ADMIN || ME.role === ROLE_ADMIN); }
 
-    function addRoleEditor(s, details, subEl, valSpans) {
+    function addRoleEditor(s, details, subEl, valSpans, nameEl) {
       if (!canEditServant(s)) return;
       var admin = ME.role === ROLE_ADMIN;
       function opt(sel, value, text) { var o = document.createElement("option"); o.value = value; o.textContent = text; sel.appendChild(o); }
       function put(label, node) { var sp = valSpans[label]; if (!sp) return null; sp.textContent = ""; sp.appendChild(node); sp.parentNode.classList.add("sa-edit"); return sp; }
+
+      // بيانات الخادم نفسها بتبقى خانات مفتوحة للتعديل
+      function inp(label, type, val, attrs) {
+        var i = document.createElement("input");
+        i.type = type; i.value = val || "";
+        Object.keys(attrs || {}).forEach(function (k) { i.setAttribute(k, attrs[k]); });
+        put(label, i);
+        return i;
+      }
+      var fName = inp("الاسم", "text", s.name, { maxlength: "80" });
+      var fPhone = inp("رقم التليفون", "tel", s.phone, { maxlength: "30", dir: "ltr", inputmode: "tel" });
+      var fBirth = inp("تاريخ الميلاد", "date", /^\d{4}-\d{2}-\d{2}$/.test(s.birth || "") ? s.birth : "");
+      enhanceDateInput_(fBirth);
+      var fAddr = inp("العنوان", "text", s.address, { maxlength: "200" });
+      var fQual = inp("المؤهل الدراسي", "text", s.qualification, { maxlength: "100" });
 
       var roleSel = document.createElement("select"), stageSel = document.createElement("select"), clsSel = document.createElement("select");
       managedRoles().forEach(function (r) { opt(roleSel, r, r); });
@@ -3000,7 +3028,7 @@ function dialNumber(num, e) {
       loadClasses(curStage());
 
       var save = document.createElement("button");
-      save.type = "button"; save.className = "primary"; save.textContent = "حفظ تغيير الدور";
+      save.type = "button"; save.className = "primary"; save.textContent = "حفظ التعديلات";
       var msg = el("div", "msg");
       details.appendChild(save); details.appendChild(msg);
 
@@ -3011,31 +3039,41 @@ function dialNumber(num, e) {
         var staff = role === ROLE_OFFICE || role === ROLE_FINANCE;
         if (!stage && !staff && role !== ROLE_ADMIN) { msg.textContent = "اختار المرحلة"; msg.className = "msg err"; return; }
         if (role === ROLE_CLASS && !cls) { msg.textContent = "اختار الفصل"; msg.className = "msg err"; return; }
-        var desc = role + " · " + (stage || "كل الخدمة") + (role === ROLE_CLASS ? " · " + cls : "");
-        var warn = staff ? "\n(الإداري والمالية مش بيشوفوا أي بيانات للمخدومين)"
-          : role === ROLE_ADMIN ? "\n(أمين الخدمة بيشوف الخدمة كلها ويقدر يغيّر أدوار كل الخدام)" : "";
-        if (!window.confirm("هتغيّر \"" + s.name + "\" إلى: " + desc + "؟ الصلاحيات هتتغير فوراً." + warn)) return;
+        var info = { name: fName.value.trim(), phone: fPhone.value.trim(), birth: fBirth.value, address: fAddr.value.trim(), qualification: fQual.value.trim() };
+        if (!info.name) { msg.textContent = "اكتب الاسم"; msg.className = "msg err"; fName.focus(); return; }
+        // التأكيد بيظهر بس لو الدور أو المرحلة أو الفصل اتغيروا (تعديل البيانات بس من غير سؤال)
+        var roleChanged = role !== (s.role || "") || stage !== (s.stage || "") || cls !== (s.cls || "");
+        if (roleChanged && s.hasAccount) {
+          var desc = role + " · " + (stage || "كل الخدمة") + (role === ROLE_CLASS ? " · " + cls : "");
+          var warn = staff ? "\n(الإداري والمالية مش بيشوفوا أي بيانات للمخدومين)"
+            : role === ROLE_ADMIN ? "\n(أمين الخدمة بيشوف الخدمة كلها ويقدر يغيّر أدوار كل الخدام)" : "";
+          if (!window.confirm("هتغيّر \"" + s.name + "\" إلى: " + desc + "؟ الصلاحيات هتتغير فوراً." + warn)) return;
+        }
         save.disabled = true; msg.textContent = "جاري الحفظ..."; msg.className = "msg";
         var tries = 0;
         (function send() {
-        gs.withSuccessHandler(function () {
+        gs.withSuccessHandler(function (r) {
           save.disabled = false;
-          s.role = role; s.stage = stage; s.cls = cls;
-          s.roleLabel = role + (role === ROLE_CLASS && cls ? " · " + cls : "");
+          r = r || {};
+          s.role = r.role || role; s.stage = r.stage !== undefined ? r.stage : stage; s.cls = r.cls !== undefined ? r.cls : cls;
+          ["name", "phone", "birth", "address", "qualification", "waPhone"].forEach(function (k) { if (r[k] !== undefined) s[k] = r[k]; });
+          s.roleLabel = s.role + (s.role === ROLE_CLASS && s.cls ? " · " + s.cls : "");
           subEl.textContent = [s.roleLabel, s.stage].filter(Boolean).join(" · ");
-          msg.textContent = ""; toast("تم تغيير الدور");
+          if (nameEl) nameEl.textContent = s.name;
+          msg.textContent = ""; toast(roleChanged ? "اتحفظت البيانات والدور الجديد" : "اتحفظت بيانات الخادم");
         }).withFailureHandler(function (err) {
           // مشكلة اتصال: بنعيد مرة كمان لوحدنا (نفس القيم، فلو الأولى وصلت مفيش ضرر)
           if (err && err.transient && tries++ < 1) { msg.textContent = "بنحاول تاني..."; setTimeout(send, 1500); return; }
           save.disabled = false; msg.textContent = cleanErr(err); msg.className = "msg err";
-        }).updateUserRole(s.username, role, stage, cls);
+        }).updateServantInfo(s.username, { name: info.name, phone: info.phone, birth: info.birth, address: info.address,
+          qualification: info.qualification, role: role, stage: stage, cls: cls });
         })();
       });
     }
 
     // إيقاف / تفعيل حساب الخادم
     function addDisableControl(s, wrap, details, nameEl) {
-      if (!canManageServant(s)) return;
+      if (!canManageServant(s) || !s.hasAccount) return;   // الإيقاف للحسابات بس
       var btn = document.createElement("button");
       btn.type = "button";
       var msg = el("div", "msg");
@@ -3135,7 +3173,7 @@ function dialNumber(num, e) {
           details.appendChild(d);
         });
         wrap.appendChild(details);
-        addRoleEditor(s, details, subEl, valSpans);
+        addRoleEditor(s, details, subEl, valSpans, nameEl);
         addDisableControl(s, wrap, details, nameEl);
         row.addEventListener("click", function () { details.classList.toggle("open"); });
         list.appendChild(wrap);
@@ -6109,7 +6147,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
         try { localStorage.setItem(homeSumKey_(), JSON.stringify({ last: last, label: sum ? sum.label : "", bdays: bdays })); } catch (e) {}
       }
       function draw() {
-        if (!sum) return;
+        if (!sum || !Array.isArray(sum.weeks)) return;
         var last = null;
         for (var k = sum.weeks.length - 1; k >= 0; k--) { if (sum.weeks[k].total) { last = sum.weeks[k]; break; } }
         if (gotSum || gotB) save(last && { iso: last.iso, present: last.present, total: last.total, percentage: last.percentage });
