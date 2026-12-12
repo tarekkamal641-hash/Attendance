@@ -3,7 +3,7 @@
 self.window = self;
 try { importScripts("config.js"); } catch (e) {}
 
-var CACHE = "asret-v12";
+var CACHE = "asret-v15";
 var SHELL = ["./", "index.html", "config.js"];
 
 self.addEventListener("install", function (e) {
