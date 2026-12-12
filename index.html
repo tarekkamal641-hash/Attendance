@@ -1436,7 +1436,7 @@
     <div class="card">
       <p class="card-title">قائمة المخدومين</p>
       <button class="secondary" id="rx-toggle" type="button" style="margin-top:8px;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>تصدير القائمة (PDF / Excel)</button>
-      <button class="secondary" id="roster-import-btn" type="button" style="margin-top:8px; display:none;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg> استيراد كشف Excel</button>
+      <button class="secondary" id="roster-import-btn" type="button" style="margin-top:8px; display:none;"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg> استيراد كشف Excel</button>
       <div class="rx-box" id="rx-box" style="display:none;">
         <div class="rx-scope" id="rx-scope"></div>
         <div class="rx-label">البيانات اللي هتظهر في القائمة</div>
@@ -1917,7 +1917,7 @@
       <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>التطبيق</p>
       <button class="secondary" id="set-reload" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>تحديث التطبيق لآخر نسخة</button>
       <button class="secondary set-danger" id="set-logout" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>تسجيل الخروج</button>
-      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 12 ديسمبر 2026 (3) · الفصل الجديد بيظهر على طول</div>
+      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 12 ديسمبر 2026 (4) · الفصل عمود في التصدير</div>
     </div>
   </div>
 
@@ -4702,14 +4702,17 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       rows.push({ h: 22, cells: sub }); merges.push("A2:" + last + "2");
       rows.push({ h: 8, cells: [""] });
       rows.push({ h: 26, cells: head.map(function (h) { return { v: h, s: ST.head }; }) });
+      var headRow = rows.length;
+      // الفصل متختار كعمود: جدول واحد من غير صفوف عناوين للفصول، عشان الفلتر والترتيب في Excel يشتغلوا
+      var flat = !!cols.cls, seq = 0;
       groups.forEach(function (g) {
-        if (g.label) {
+        if (g.label && !flat) {
           var gr = blankRow(); gr[0] = { v: g.label + "  (" + g.rows.length + ")", s: ST.grp };
           for (var i = 1; i < n; i++) gr[i] = { v: "", s: ST.grp };
           rows.push({ h: 24, cells: gr }); merges.push("A" + rows.length + ":" + last + rows.length);
         }
         g.rows.forEach(function (r, i) {
-          var c = [{ v: i + 1, s: ST.num }, { v: r.name, s: ST.text }];
+          var c = [{ v: flat ? ++seq : i + 1, s: ST.num }, { v: r.name, s: ST.text }];
           act.forEach(function (f) {
             var v = rxVal_(f, r);
             if (f.date) c.push(/^\d{4}-\d{2}-\d{2}/.test(v) ? { v: excelDate_(v.slice(0, 10)), s: ST.date } : { v: v, s: ST.center });
@@ -4718,10 +4721,13 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
           rows.push({ h: 22, cells: c });
         });
       });
+      var lastData = rows.length;
       var tot = blankRow(); tot[0] = { v: "الإجمالي: " + data.rows.length + " مخدوم", s: ST.totLabel };
       for (var k = 1; k < n; k++) tot[k] = { v: "", s: ST.totLabel };
       rows.push({ h: 24, cells: tot }); merges.push("A" + rows.length + ":" + last + rows.length);
-      return XL_.build([{ name: data.title, cols: widths, rows: rows, merges: merges, freeze: { y: 4 } }]);
+      var sheet = { name: data.title, cols: widths, rows: rows, merges: merges, freeze: { y: 4 } };
+      if (flat && lastData > headRow) sheet.filter = "A" + headRow + ":" + last + lastData;   // أسهم الفلتر على صف العناوين
+      return XL_.build([sheet]);
     }
 
     function rxEsc_(t) { return String(t === null || t === undefined ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -4732,11 +4738,11 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       var span = 2 + act.length;
       // أعمدة كتير: الصفحة بالعرض والخط أصغر شوية عشان الجدول يكفي
       var wide = act.length > 3, fs = act.length > 6 ? 11 : (act.length > 4 ? 12 : 14);
-      var body = "";
+      var body = "", flat = !!cols.cls, seq = 0;
       groups.forEach(function (g) {
-        if (g.label) body += '<tr class="grp"><td colspan="' + span + '">' + e(g.label) + ' <small>(' + g.rows.length + ')</small></td></tr>';
+        if (g.label && !flat) body += '<tr class="grp"><td colspan="' + span + '">' + e(g.label) + ' <small>(' + g.rows.length + ')</small></td></tr>';
         g.rows.forEach(function (r, i) {
-          body += '<tr><td class="n">' + (i + 1) + "</td><td>" + e(r.name) + "</td>" +
+          body += '<tr><td class="n">' + (flat ? ++seq : i + 1) + "</td><td>" + e(r.name) + "</td>" +
             act.map(function (f) {
               var v = rxVal_(f, r);
               if (f.date) return '<td class="c"><span dir="ltr">' + e(rxDate_(v)) + "</span></td>";
