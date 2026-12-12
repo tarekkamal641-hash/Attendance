@@ -1917,7 +1917,7 @@
       <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>التطبيق</p>
       <button class="secondary" id="set-reload" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>تحديث التطبيق لآخر نسخة</button>
       <button class="secondary set-danger" id="set-logout" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>تسجيل الخروج</button>
-      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 12 ديسمبر 2026 · تعديل بيانات كل الخدام</div>
+      <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 12 ديسمبر 2026 (3) · الفصل الجديد بيظهر على طول</div>
     </div>
   </div>
 
@@ -2003,6 +2003,50 @@
     function loadSession() { try { return localStorage.getItem("att_token") || ""; } catch (e) { return ""; } }
     function clearSession() { try { localStorage.removeItem("att_token"); localStorage.removeItem("att_me"); Object.keys(localStorage).forEach(function (k) { if (k.indexOf("att_swr_") === 0 || k.indexOf("att_off_") === 0) localStorage.removeItem(k); }); } catch (e) {} }
     // بيانات المستخدم (الاسم/الدور/المرحلة) بس، عشان التطبيق يفتح فوراً. السيرفر هو اللي بيتحقق من الصلاحيات فعلياً
+    // السيرفر بيرجّع مع كل رد الدور الحالي. لو مختلف عن المحفوظ على الموبايل (اتغيّر من أمين الخدمة)، بنحدّث على طول
+    function meSig_(u) { return u ? [u.role, u.stage, u.cls, u.name].join("|") : ""; }
+    var whoBusy_ = false;
+    function checkWho_(sig) {
+      if (!ME || whoBusy_ || sig === meSig_(ME)) return;
+      whoBusy_ = true;
+      setTimeout(function () { refreshMe_(true); }, 0);
+    }
+    function scopeChanged_(a, b) {
+      return !a || !b || a.role !== b.role || (a.stage || "") !== (b.stage || "") || (a.cls || "") !== (b.cls || "");
+    }
+    // الدور/المرحلة/الفصل اتغيروا: نمسح كل اللي محفوظ على الموبايل من النطاق القديم (الكشوف والإحصائيات المحفوظة)
+    // عشان الخادم يشوف فصله الجديد بس من أول لحظة. الحضور اللي لسه ما اتبعتش بيفضل (السيرفر بيتأكد من الأسماء)
+    function resetScope_() {
+      var me = ME ? ME.username : "";
+      try {
+        Object.keys(localStorage).forEach(function (k) {
+          if (k.indexOf("att_swr_" + me + "|") === 0 || k.indexOf("att_off_" + me + "|") === 0) localStorage.removeItem(k);
+        });
+      } catch (e) {}
+      attPhones = null; attPhonesKey = "";
+      monthChoices = null;
+      try { dashState.stage = ""; dashState.cls = ""; dashData = null; dashNames = {}; } catch (e) {}
+      ["stage-select", "roster-stage-select", "bday-stage-select"].forEach(function (id) {
+        var sel = byId(id); if (sel && ME && ME.stage && ME.role !== ROLE_ADMIN) sel.value = ME.stage;
+      });
+      ["class-select", "roster-class-select", "bday-class-select"].forEach(function (id) {
+        var sel = byId(id); if (sel) sel.innerHTML = '<option value="">كل الفصول</option>';
+      });
+    }
+    function refreshMe_(announce) {
+      callApi("me", [], function (u) {
+        whoBusy_ = false;
+        if (!u || !ME) return;
+        var roleChanged = scopeChanged_(u, ME);
+        var changed = JSON.stringify(u) !== JSON.stringify(ME);
+        ME = u; saveMe(u);
+        if (roleChanged) resetScope_();
+        if (changed) {
+          enter();
+          if (announce && roleChanged) toast("اتحدّثت صلاحياتك: " + roleLabelOf(u));
+        }
+      }, function () { whoBusy_ = false; });
+    }
     function saveMe(u) { try { localStorage.setItem("att_me", JSON.stringify(u)); } catch (e) {} }
     function loadMe() { try { var u = JSON.parse(localStorage.getItem("att_me") || "null"); return (u && u.role && u.name) ? u : null; } catch (e) { return null; } }
 
@@ -2072,6 +2116,7 @@
             be.badReply = true;
             throw be;
           }
+          if (data && data.who) checkWho_(data.who);
           if (data && data.ok) {
             // لو حصل خطأ في الكود اللي بيعرض النتيجة، ما يتحسبش "نت بطيء" (السيرفر ردّ فعلاً والعملية اتعملت)
             if (ok) { try { ok(data.data); } catch (uiErr) { console.error(uiErr); if (typeof toast === "function") toast("العملية اتعملت، بس حصل خطأ في عرض النتيجة. افتح الصفحة تاني"); } }
@@ -6354,8 +6399,16 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       gs.withSuccessHandler(function (list) {
         if (!list.length) { box.style.display = "none"; return; }
         box.innerHTML = "";
-        box.appendChild(el("b", "", "تنبيه: لازم تحدّث أرقام الجمع في شيتات الشهور دي لسنة الخدمة الحالية، لأن الأيام اللي فيها مش جمع فيها وبالتالي مش بتتحسب:"));
-        list.forEach(function (w) {
+        var months = list.filter(function (w) { return w.kind !== "dupUsers"; });
+        var dup = list.filter(function (w) { return w.kind === "dupUsers"; })[0];
+        if (dup) {
+          box.appendChild(el("b", "", "تنبيه: فيه اسم مستخدم متكرر في شيت المستخدمين، والتطبيق بياخد أول صف بس. امسح الصف الزيادة:"));
+          dup.dups.forEach(function (d) {
+            box.appendChild(el("div", "", d.username + ": " + d.rows.map(function (r) { return "صف " + r.row + " (" + (r.role || "؟") + (r.stage ? " · " + r.stage : "") + ")"; }).join(" و ")));
+          });
+        }
+        if (months.length) box.appendChild(el("b", "", "تنبيه: لازم تحدّث أرقام الجمع في شيتات الشهور دي لسنة الخدمة الحالية، لأن الأيام اللي فيها مش جمع فيها وبالتالي مش بتتحسب:"));
+        months.forEach(function (w) {
           var t = "شيت " + w.sheet + " (" + w.year + "): ";
           if (w.bad.length) t += "أيام مش جمع: " + w.bad.join("، ") + ". ";
           if (w.missing && w.missing.length) t += "جمع ملهاش عمود: " + w.missing.join("، ") + ". ";
@@ -7308,11 +7361,20 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       TOKEN = t;
       var cached = loadMe();
       if (cached) { ME = cached; enter(); }            // فتح فوري بالبيانات المحفوظة، والتحقق بيتم في الخلفية
-      callApi("me", [], function (u) {
-        var changed = !ME || JSON.stringify(u) !== JSON.stringify(ME);
-        ME = u; saveMe(u);
-        if (changed) enter();
-      }, function () { if (!ME) showAuth(); });
+      var tries = 0;
+      (function check() {
+        callApi("me", [], function (u) {
+          var changed = !ME || JSON.stringify(u) !== JSON.stringify(ME);
+          var roleChanged = ME && scopeChanged_(u, ME);
+          ME = u; saveMe(u);
+          if (roleChanged) resetScope_();
+          if (changed) enter();
+        }, function () {
+          if (!ME) { showAuth(); return; }
+          // التحقق فشل (نت/سيرفر): ما نفضلش ساكتين على بيانات قديمة، بنحاول تاني
+          if (++tries <= 3) setTimeout(check, tries * 8000);
+        });
+      })();
     })();
   </script>
 </body>
