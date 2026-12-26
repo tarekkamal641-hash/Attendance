@@ -1919,6 +1919,7 @@
       <p class="card-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>التطبيق</p>
       <button class="secondary" id="set-reload" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>تحديث التطبيق لآخر نسخة</button>
       <button class="secondary set-danger" id="set-logout" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>تسجيل الخروج</button>
+      <button class="secondary set-danger" id="set-delete-me" type="button" style="display:none;">حذف حسابي نهائيًا</button>
       <div class="note" id="app-version" style="text-align:center;margin-top:12px;opacity:.75;">نسخة التطبيق: 12 ديسمبر 2026 (4) · الفصل عمود في التصدير</div>
     </div>
   </div>
@@ -5576,6 +5577,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
     tabHooks["settings"] = function () {
       refreshPushBtn();
       byId("set-admin-card").style.display = isLeader(ME) ? "" : "none";
+      byId("set-delete-me").style.display = ME.role === ROLE_ADMIN ? "" : "none";
     };
     byId("set-go-servants").addEventListener("click", function () { goToTab("servants"); });
     // التطبيق بيفتح من النسخة المحفوظة على الموبايل، فالزرار ده بيمسحها ويجيب آخر نسخة من النت علطول
@@ -5589,6 +5591,18 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       } catch (e) { done(); }
     });
     byId("set-logout").addEventListener("click", function () { if (window.confirm("تسجيل الخروج من الجهاز ده؟")) logout(); });
+    byId("set-delete-me").addEventListener("click", function () {
+      if (!window.confirm("متأكد إنك عايز تحذف حسابك نهائيًا؟\nبياناتك وسجل حضورك هيتمسحوا، ومينفعش ترجعهم.")) return;
+      var btn = this;
+      btn.disabled = true;
+      gs.withSuccessHandler(function () {
+        btn.disabled = false;
+        try { localStorage.removeItem("push_owner"); } catch (e) {}
+        logout("تم حذف حسابك");
+      }).withFailureHandler(function (err) {
+        btn.disabled = false; window.alert(cleanErr(err));
+      }).deleteServant(ME.username);
+    });
     byId("nt-push-link").addEventListener("click", function (e) { e.preventDefault(); goToTab("settings"); });
 
     byId("cp-save").addEventListener("click", function () {
