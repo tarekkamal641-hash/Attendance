@@ -1184,6 +1184,8 @@
     .pwa-bar .pwa-text { flex: 1; }
     .pwa-bar button { width: auto; margin: 0; padding: 8px 14px; font-size: 14px; }
     .pwa-bar .pwa-close { background: transparent; border: none; color: var(--text-dim); font-size: 20px; padding: 4px 8px; cursor: pointer; }
+    .sv-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .sv-actions button { flex: 1; margin: 0 !important; }
   </style>
 </head>
 <body>
@@ -2056,7 +2058,7 @@
       "getAbsenceAlerts", "getTopPerformer",
       "confirmTransferRequest", "confirmMoveStudent", "getPendingTransferRequests", "respondTransferRequest", "deleteStudent", "getServants",
       "getComment", "saveComment", "getVisitNotifications", "markVisitsSeen",
-      "getServantsAttendance", "getServantsAttendanceDay", "saveServantsAttendanceDay", "getServantStats", "getServantStageStats", "addServant", "getServantBirthdays", "getAttendanceDay", "markAbsenceSent", "getPresentOnDate", "getAttendanceDates", "getSheetWarnings", "getPasswordResets", "respondPasswordReset", "getNewYearPreview", "runNewYear", "updateUserRole", "getReportMonths", "getMonthlyReport", "getPushKey", "pushSubscribe", "pushUnsubscribe", "pushTest", "getImportPreview", "importStudents", "setUserDisabled", "getMyProfile", "updateMyProfile", "changePassword", "getRosterExport", "getMyPhoto", "setMyPhoto", "getServantPhotos"];
+      "getServantsAttendance", "getServantsAttendanceDay", "saveServantsAttendanceDay", "getServantStats", "getServantStageStats", "addServant", "getServantBirthdays", "getAttendanceDay", "markAbsenceSent", "getPresentOnDate", "getAttendanceDates", "getSheetWarnings", "getPasswordResets", "respondPasswordReset", "getNewYearPreview", "runNewYear", "updateUserRole", "getReportMonths", "getMonthlyReport", "getPushKey", "pushSubscribe", "pushUnsubscribe", "pushTest", "getImportPreview", "importStudents", "deleteServant","setUserDisabled", "getMyProfile", "updateMyProfile", "changePassword", "getRosterExport", "getMyPhoto", "setMyPhoto", "getServantPhotos"];
 
     // ============ طبقة الاتصال بالسيرفر ============
     // جوه Apps Script: google.script.run زي الأول. وكمان PWA على استضافة تانية: fetch (POST) لرابط الـ Web App (APPS_SCRIPT_URL في config.js)
@@ -3148,6 +3150,32 @@ function dialNumber(num, e) {
       });
       details.appendChild(btn); details.appendChild(msg);
     }
+        function addDeleteControl(s, details) {
+      if (!canManageServant(s) || s.role === ROLE_ADMIN) return;
+      if (ME.role === ROLE_STAGE && s.hasAccount && s.role === ROLE_STAGE) return;
+
+      var row = el("div", "sv-actions");
+      var disableBtn = details.querySelector("button.secondary");   // زرار الإيقاف لو موجود
+      if (disableBtn) row.appendChild(disableBtn);
+
+      var btn = el("button", "secondary set-danger", "حذف المستخدم");
+      btn.type = "button";
+      var msg = el("div", "msg");
+      row.appendChild(btn);
+      details.appendChild(row);
+      details.appendChild(msg);
+
+      btn.addEventListener("click", function () {
+        if (!window.confirm("متأكد إنك عايز تحذف \"" + s.name + "\" نهائيًا؟\nحسابه وبياناته وسجل حضوره هيتمسحوا من التطبيق والشيت، ومينفعش يترجع.")) return;
+        btn.disabled = true; msg.textContent = "جاري الحذف..."; msg.className = "msg";
+        gs.withSuccessHandler(function () {
+          toast("تم حذف " + s.name);
+          loadServants();
+        }).withFailureHandler(function (err) {
+          btn.disabled = false; msg.textContent = cleanErr(err); msg.className = "msg err";
+        }).deleteServant(s.username);
+      });
+    }
     function renderServants(items, append) {
       var list = document.getElementById("servants-list");
       if (!append) list.innerHTML = "";
@@ -3220,6 +3248,7 @@ function dialNumber(num, e) {
         wrap.appendChild(details);
         addRoleEditor(s, details, subEl, valSpans, nameEl);
         addDisableControl(s, wrap, details, nameEl);
+        addDeleteControl(s, details);
         row.addEventListener("click", function () { details.classList.toggle("open"); });
         list.appendChild(wrap);
       });
