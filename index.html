@@ -1545,6 +1545,7 @@
   </div>
 
   <div class="panel" id="panel-servants-hub">
+    <div id="sv-last"></div>
     <div class="home-grid">
       <button class="tab-btn home-tile" data-tab="servants">
         <span class="home-tile-icon">
@@ -2059,7 +2060,7 @@
       "getAbsenceAlerts", "getTopPerformer",
       "confirmTransferRequest", "confirmMoveStudent", "getPendingTransferRequests", "respondTransferRequest", "deleteStudent", "getServants",
       "getComment", "saveComment", "getVisitNotifications", "markVisitsSeen",
-      "getServantsAttendance", "getServantsAttendanceDay", "saveServantsAttendanceDay", "getServantStats", "getServantStageStats", "addServant", "getServantBirthdays", "getAttendanceDay", "markAbsenceSent", "getPresentOnDate", "getAttendanceDates", "getSheetWarnings", "getPasswordResets", "respondPasswordReset", "getNewYearPreview", "runNewYear", "updateUserRole", "getReportMonths", "getMonthlyReport", "getPushKey", "pushSubscribe", "pushUnsubscribe", "pushTest", "getImportPreview", "importStudents", "deleteServant","setUserDisabled", "getMyProfile", "updateMyProfile", "changePassword", "getRosterExport", "getMyPhoto", "setMyPhoto", "getServantPhotos"];
+      "getServantsAttendance", "getServantsAttendanceDay", "saveServantsAttendanceDay", "getServantStats", "getServantStageStats", "addServant", "getServantBirthdays", "getAttendanceDay", "markAbsenceSent", "getPresentOnDate", "getAttendanceDates", "getSheetWarnings", "getPasswordResets", "respondPasswordReset", "getNewYearPreview", "runNewYear", "updateUserRole", "getReportMonths", "getMonthlyReport", "getPushKey", "pushSubscribe", "pushUnsubscribe", "pushTest", "getImportPreview", "importStudents", "deleteServant", "getServantsLastFriday", "setUserDisabled", "getMyProfile", "updateMyProfile", "changePassword", "getRosterExport", "getMyPhoto", "setMyPhoto", "getServantPhotos"];
 
     // ============ طبقة الاتصال بالسيرفر ============
     // جوه Apps Script: google.script.run زي الأول. وكمان PWA على استضافة تانية: fetch (POST) لرابط الـ Web App (APPS_SCRIPT_URL في config.js)
@@ -3151,7 +3152,7 @@ function dialNumber(num, e) {
       });
       details.appendChild(btn); details.appendChild(msg);
     }
-        function addDeleteControl(s, details) {
+    function addDeleteControl(s, details) {
       if (!canManageServant(s) || s.role === ROLE_ADMIN) return;
       if (ME.role === ROLE_STAGE && s.hasAccount && s.role === ROLE_STAGE) return;
 
@@ -3177,6 +3178,49 @@ function dialNumber(num, e) {
         }).deleteServant(s.username);
       });
     }
+
+    // ---------- ملخص حضور الخدام آخر جمعة (فوق صفحة الخدام) ----------
+    function loadServantsLastFriday() {
+      var box = byId("sv-last");
+      skel(box, 2);
+      gs.withSuccessHandler(function (res) {
+        box.innerHTML = "";
+        if (!res.groups.length) { box.appendChild(el("div", "sa-empty", "مفيش حضور خدام متسجل لسه.")); return; }
+        res.groups.forEach(function (g) {
+          var present = g.presentNames.length, pct = Math.round(present / g.total * 100);
+          var card = el("div", "home-sum");
+          var r1 = el("div", "hs-r");
+          r1.appendChild(el("small", "", "آخر جمعة · " + fridayLabel(g.date, "") + " · " + g.label));
+          r1.appendChild(el("span", "hs-pct", pct + "%"));
+          card.appendChild(r1);
+          var big = el("div", "hs-big");
+          big.appendChild(el("b", "", String(present)));
+          big.appendChild(el("small", "", "حاضر من " + g.total + " خادم · غاب " + (g.total - present)));
+          card.appendChild(big);
+          var bar = el("div", "hs-bar"), fill = el("i", "");
+          fill.style.width = pct + "%";
+          bar.appendChild(fill); card.appendChild(bar);
+          var act = el("div", "hs-act"), btn = el("button", "secondary", "أسماء الحاضرين والغايبين");
+          btn.type = "button";
+          act.appendChild(btn); card.appendChild(act);
+          var details = el("div", "sa-details");
+          function line(name, cls, mark) {
+            var d = el("div", "sa-day");
+            d.appendChild(el("span", "", name)); d.appendChild(el("span", cls, mark));
+            details.appendChild(d);
+          }
+          g.presentNames.forEach(function (n) { line(n, "ok", "✓ حضر"); });
+          g.absentNames.forEach(function (n) { line(n, "no", "✗ غاب"); });
+          card.appendChild(details);
+          btn.addEventListener("click", function () { details.classList.toggle("open"); });
+          box.appendChild(card);
+        });
+      }).withFailureHandler(function (err) {
+        box.textContent = "خطأ: " + cleanErr(err);
+      }).getServantsLastFriday();
+    }
+    tabHooks["servants-hub"] = loadServantsLastFriday;
+
     function renderServants(items, append) {
       var list = document.getElementById("servants-list");
       if (!append) list.innerHTML = "";
