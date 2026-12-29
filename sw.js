@@ -3,7 +3,7 @@
 self.window = self;
 try { importScripts("config.js"); } catch (e) {}
 
-var CACHE = "asret-v16";
+var CACHE = "asret-v17";
 var SHELL = ["./", "index.html", "config.js"];
 
 self.addEventListener("install", function (e) {
@@ -19,8 +19,11 @@ self.addEventListener("install", function (e) {
 self.addEventListener("activate", function (e) {
   e.waitUntil(
     caches.keys().then(function (ks) {
-      return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
+      var old = ks.filter(function (k) { return k !== CACHE; });
+      return Promise.all(old.map(function (k) { return caches.delete(k); }))
+        .then(function () { return self.clients.claim(); })
+        .then(function () { if (old.length) { updated = true; return notifyUpdate_(); } });
+    })
   );
 });
 
@@ -31,14 +34,43 @@ function notifyUpdate_() {
   });
 }
 
+// لو الرسالة اتبعتت قبل ما الصفحة تجهز بتضيع، فالصفحة لما تجهز أو ترجع من الخلفية بتسأل تاني
+var updated = false;
+
+// بيجيب أحدث صفحة من النت ويقارنها بالمحفوظة، ولو اتغيرت يحفظها ويبلّغ
+function refreshPage_(cache, key, old) {
+  return fetch(key, { cache: "no-cache" }).then(function (res) {
+    if (!res.ok || res.redirected) return res;
+    var copy = res.clone();
+    return Promise.all([old ? old.text() : null, res.clone().text()]).then(function (t) {
+      return cache.put(key, copy).then(function () {
+        if (t[0] !== null && t[0] !== t[1]) { updated = true; return notifyUpdate_(); }
+      });
+    }).then(function () { return res; });
+  });
+}
+
+self.addEventListener("message", function (e) {
+  if (!e.data || e.data.type !== "check-update" || !e.source) return;
+  var key = e.source.url.split(/[?#]/)[0];
+  if (updated) e.source.postMessage({ type: "app-updated" });
+  e.waitUntil(caches.open(CACHE).then(function (cache) {
+    return cache.match(key).then(function (old) { return refreshPage_(cache, key, old); });
+  }).catch(function () {}));
+});
+
 self.addEventListener("fetch", function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== "GET") return;
   var font = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
   if (url.origin !== location.origin && !font) return;   // طلبات Apps Script تروح للشبكة مباشرة
 
+  var isPage = !font && (req.mode === "navigate" || /\/(index\.html)?$/.test(url.pathname));
+  // ملفات التطبيق بتتحفظ من غير ?source=pwa وأخواتها، عشان يبقى فيه نسخة واحدة بس من كل ملف
+  var key = font ? req : url.origin + url.pathname;
+
   e.respondWith(caches.open(CACHE).then(function (cache) {
-    return cache.match(req, { ignoreSearch: true }).then(function (hit) {
+    return cache.match(key).then(function (hit) {
 
       // الخطوط: من الكاش فورًا وتتحدث في الخلفية
       if (font) {
@@ -49,22 +81,17 @@ self.addEventListener("fetch", function (e) {
         return hit || f;
       }
 
-      // ملفات التطبيق: بتفتح فورًا من النسخة المحفوظة، والنسخة الأحدث بتتحمّل في الخلفية للفتحة الجاية.
-      // لو الصفحة نفسها اتغيرت بنبلّغ التطبيق يعرض شريط "تحديث"
-      var isPage = req.mode === "navigate" || /\/(index\.html)?$/.test(url.pathname);
-      var net = fetch(new Request(req.url, { cache: "no-cache" })).then(function (res) {
-        if (res.redirected) return fetch(req);
-        if (!res.ok) return hit || res;
-        var copy = res.clone();
-        if (hit && isPage) {
-          return Promise.all([hit.clone().text(), res.clone().text()]).then(function (t) {
-            return cache.put(req, copy).then(function () { if (t[0] !== t[1]) notifyUpdate_(); return res; });
-          }).catch(function () { cache.put(req, copy); return res; });
-        }
-        cache.put(req, copy);
-        return res;
-      });
-      if (!hit) return net;
+      if (req.mode === "navigate") updated = false;
+
+      // ملفات التطبيق: بتفتح فورًا من النسخة المحفوظة، والأحدث بتتحمّل في الخلفية.
+      // النسخة دي (old) لازم تتعمل قبل ما نرجّع hit، لأن بعدها مينفعش تتقري تاني
+      var net = isPage
+        ? refreshPage_(cache, key, hit && hit.clone())
+        : fetch(req.url, { cache: "no-cache" }).then(function (res) {
+            if (res.ok && !res.redirected) cache.put(key, res.clone());
+            return res;
+          });
+      if (!hit) return net.then(function (res) { return res.redirected ? fetch(req) : res; });
       e.waitUntil(net.catch(function () {}));
       return hit;
     });
