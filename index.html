@@ -7225,6 +7225,12 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
         openPendingTab_();
       });
       try { navigator.serviceWorker.startMessages(); } catch (e) {}
+      // بنسأل عن نسخة جديدة أول ما الصفحة تجهز، وكل ما التطبيق يرجع من الخلفية
+      var checkUpdate = function () {
+        if (document.visibilityState === "visible" && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: "check-update" });
+      };
+      checkUpdate();
+      document.addEventListener("visibilitychange", checkUpdate);
     }
 
     byId("update-btn").addEventListener("click", function () { location.reload(); });
