@@ -2200,7 +2200,7 @@
       }
       queue.push(job); pump();
     }
-        var SWR_OK = { getClasses: 1, getAbsenceAlerts: 1, getTopPerformer: 1 };
+        var SWR_OK = { getClasses: 1, getAbsenceAlerts: 1, getTopPerformer: 1, getServantsLastFriday: 1 };
     function swrKey(args) { return "att_swr_" + (ME ? ME.username : "") + "|" + args[1] + "|" + JSON.stringify(args[2] || []); }
     function rpc(fn, args, ok, fail) {
       if (IN_APPS_SCRIPT || fn !== "api" || !SWR_OK[args[1]] || !ME) return rpcCore(fn, args, ok, fail);
@@ -7077,7 +7077,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       byId("rx-box").style.display = "none"; byId("rx-share").style.display = "none"; byId("rx-msg").textContent = "";
       ["cp-old", "cp-new1", "cp-new2", "pf-phone", "pf-birth", "pf-address", "pf-qual"].forEach(function (id) { byId(id).value = ""; });
       ["cp-msg", "pf-msg", "pf-name", "pf-role", "pf-avatar"].forEach(function (id) { byId(id).textContent = ""; });
-      ["pf-info", "pf-att", "page-alerts", "page-inbox"].forEach(function (id) { byId(id).innerHTML = ""; });
+      ["pf-info", "pf-att", "page-alerts", "page-inbox", "sv-last"].forEach(function (id) { byId(id).innerHTML = ""; });
       byId("nav-badge").style.display = "none";
       resetDashboard_();
       byId("push-btn").style.display = "none"; byId("push-status").textContent = "";
@@ -7243,6 +7243,7 @@ else if (!data["الفصل"]) { msg.textContent = "اختار الفصل أو ا
       openPendingTab_();
       refreshPushBtn();
       setTimeout(syncPush_, 4000);
+      setTimeout(function () { if (ME) loadServantsLastFriday(); }, 2000); // ملخص الخدام يتجهّز في الخلفية قبل ما التابة تتفتح
     }
 
     function logout(msg) {
